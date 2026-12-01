@@ -85,10 +85,17 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
     );
   };
 
+  const summaryCounts = {
+    total: analyses.length,
+    high: analyses.filter(a => a.status === 'done' && a.options?.review_priority === 'HIGH').length,
+    clean: analyses.filter(a => a.status === 'done' && (!a.options?.review_priority || a.options?.review_priority === 'CLEAN')).length,
+    failed: analyses.filter(a => a.status === 'failed').length,
+  };
+
   return (
     <div className="container" style={{ padding: '2rem 1.5rem' }}>
       {/* Top Banner */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: '#f8fafc', letterSpacing: '-0.02em' }}>
             Analysis Dashboard
@@ -101,6 +108,26 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
         <button onClick={onNewAnalysis} className="btn btn-primary">
           + Start New Analysis
         </button>
+      </div>
+
+      {/* Summary Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+        <div className="card" style={{ padding: '0.9rem 1.1rem', background: '#1e293b' }}>
+          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Total Scans</div>
+          <div className="font-mono" style={{ fontSize: '1.4rem', fontWeight: 700, color: '#f8fafc', marginTop: '0.2rem' }}>{summaryCounts.total}</div>
+        </div>
+        <div className="card" style={{ padding: '0.9rem 1.1rem', background: '#1e293b' }}>
+          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>High Priority</div>
+          <div className="font-mono" style={{ fontSize: '1.4rem', fontWeight: 700, color: '#f87171', marginTop: '0.2rem' }}>{summaryCounts.high}</div>
+        </div>
+        <div className="card" style={{ padding: '0.9rem 1.1rem', background: '#1e293b' }}>
+          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Clean</div>
+          <div className="font-mono" style={{ fontSize: '1.4rem', fontWeight: 700, color: '#4ade80', marginTop: '0.2rem' }}>{summaryCounts.clean}</div>
+        </div>
+        <div className="card" style={{ padding: '0.9rem 1.1rem', background: '#1e293b' }}>
+          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Failed</div>
+          <div className="font-mono" style={{ fontSize: '1.4rem', fontWeight: 700, color: '#94a3b8', marginTop: '0.2rem' }}>{summaryCounts.failed}</div>
+        </div>
       </div>
 
       {/* Filter Bar */}
