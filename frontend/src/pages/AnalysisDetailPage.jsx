@@ -497,6 +497,13 @@ export default function AnalysisDetailPage({ analysisId, onBack }) {
                     <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
                       Showing <strong>{filteredCommits.length}</strong> of {commits.length} commits
                     </span>
+                    <button
+                      onClick={() => api.downloadCommitsCsv(analysisId).catch(err => alert(err.message))}
+                      className="btn btn-secondary"
+                      style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem' }}
+                    >
+                      Export CSV
+                    </button>
                     {(commitSearch || selectedAuthor !== 'ALL') && (
                       <button
                         onClick={() => { setCommitSearch(''); setSelectedAuthor('ALL'); }}

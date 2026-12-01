@@ -148,6 +148,25 @@ export const api = {
     return request(`/analyses/${analysisId}/commits?limit=${limit}&offset=${offset}`);
   },
 
+  async downloadCommitsCsv(analysisId) {
+    const token = getToken();
+    const res = await fetch(`${API_BASE}/analyses/${analysisId}/commits/export.csv`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    if (!res.ok) throw new Error('Failed to export commits CSV');
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `commits_${analysisId}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
   async getCommitMetrics(analysisId) {
     return request(`/analyses/${analysisId}/commit-metrics`);
   },

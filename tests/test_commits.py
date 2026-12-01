@@ -192,3 +192,48 @@ def test_ignored_files_do_not_trigger_burst(tmp_path, db_session, test_user):
     # Bursts must be empty because only non-source files were added
     assert len(res["bursts"]) == 0
     assert res["excluded_summary"]["total_excluded_lines"] >= 3700
+
+def test_export_commits_csv(db_session, test_user):
+    from fastapi.testclient import TestClient
+    from backend.main import app
+    from backend.auth.dependencies import get_current_user
+
+    analysis = Analysis(
+        user_id=test_user.id,
+        input_type="git_url",
+        source="https://example.com/csvtest.git",
+        mode="full",
+        status="done",
+    )
+    db_session.add(analysis)
+    db_session.commit()
+    db_session.refresh(analysis)
+
+    now = datetime.now(timezone.utc)
+    commit = Commit(
+        analysis_id=analysis.id,
+        sha="abc1234567890",
+        author_name="Alice",
+        author_email="alice@example.com",
+        author_date=now,
+        commit_date=now,
+        lines_added=42,
+        lines_deleted=5,
+        files_changed=2,
+        message="Initial setup",
+    )
+    db_session.add(commit)
+    db_session.commit()
+
+    app.dependency_overrides[get_current_user] = lambda: test_user
+    try:
+        client = TestClient(app)
+        resp = client.get(f"/api/analyses/{analysis.id}/commits/export.csv")
+        assert resp.status_code == 200
+        assert "text/csv" in resp.headers.get("content-type", "")
+        text = resp.text
+        assert "sha,author_name,author_email" in text
+        assert "abc1234567890,Alice,alice@example.com" in text
+        assert "Initial setup" in text
+    finally:
+        app.dependency_overrides.clear()
