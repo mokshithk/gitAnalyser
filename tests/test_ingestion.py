@@ -262,3 +262,14 @@ def test_rerun_failed_analysis_endpoint(db_session, test_user):
         mock_enq.assert_called_once_with(analysis.id)
     finally:
         app.dependency_overrides.clear()
+
+def test_git_url_validation():
+    from pydantic import ValidationError
+    from backend.ingestion.schemas import GitUrlAnalysisRequest
+
+    valid = GitUrlAnalysisRequest(repo_url="  https://github.com/pallets/itsdangerous.git  ")
+    assert valid.repo_url == "https://github.com/pallets/itsdangerous.git"
+
+    for bad in ["", "   ", "file:///etc/passwd", "not a url", "https://github.com/foo bar"]:
+        with pytest.raises(ValidationError):
+            GitUrlAnalysisRequest(repo_url=bad)
