@@ -139,6 +139,11 @@ export const api = {
     return request(`/analyses/${id}`, { method: 'DELETE' });
   },
 
+  async rerunAnalysis(id, cloneTimeoutSeconds = null) {
+    const qs = cloneTimeoutSeconds ? `?clone_timeout_seconds=${cloneTimeoutSeconds}` : '';
+    return request(`/analyses/${id}/rerun${qs}`, { method: 'POST' });
+  },
+
   async getCommits(analysisId, limit = 100, offset = 0) {
     return request(`/analyses/${analysisId}/commits?limit=${limit}&offset=${offset}`);
   },

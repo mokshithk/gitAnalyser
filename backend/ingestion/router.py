@@ -164,6 +164,41 @@ def get_analysis_status(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
     return analysis
 
+@router.post("/{analysis_id}/rerun", response_model=AnalysisItemResponse)
+def rerun_analysis(
+    analysis_id: int,
+    clone_timeout_seconds: Optional[int] = Query(None, ge=10, le=600),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    analysis = db.query(Analysis).filter(
+        Analysis.id == analysis_id,
+        Analysis.user_id == current_user.id
+    ).first()
+    if not analysis:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
+    if analysis.input_type != "git_url":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only Git URL analyses can be re-run")
+    if analysis.status in ("queued", "cloning", "parsing", "comparing"):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Analysis is already running")
+
+    enforce_scan_rate_limit(current_user, db)
+
+    opts = dict(analysis.options or {})
+    opts.pop("review_priority", None)
+    if clone_timeout_seconds is not None:
+        opts["clone_timeout_seconds"] = clone_timeout_seconds
+
+    analysis.status = "queued"
+    analysis.error_message = None
+    analysis.finished_at = None
+    analysis.options = opts
+    db.commit()
+    db.refresh(analysis)
+
+    enqueue_analysis(analysis.id)
+    return analysis
+
 @router.delete("/{analysis_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_analysis(
     analysis_id: int,

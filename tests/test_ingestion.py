@@ -229,3 +229,36 @@ def test_retention_cleanup():
     assert res_real["dry_run"] is False
     assert mock_db.delete.call_count == 1
     assert mock_db.commit.call_count == 1
+
+def test_rerun_failed_analysis_endpoint(db_session, test_user):
+    from fastapi.testclient import TestClient
+    from backend.main import app
+    from backend.auth.dependencies import get_current_user
+
+    analysis = Analysis(
+        user_id=test_user.id,
+        input_type="git_url",
+        source="https://github.com/example/retry.git",
+        mode="full",
+        status="failed",
+        error_message="Clone timed out after 60 seconds",
+        options={"review_priority": "NOT ANALYZED"},
+    )
+    db_session.add(analysis)
+    db_session.commit()
+    db_session.refresh(analysis)
+
+    app.dependency_overrides[get_current_user] = lambda: test_user
+    try:
+        client = TestClient(app)
+        with patch("backend.ingestion.router.enqueue_analysis") as mock_enq:
+            resp = client.post(f"/api/analyses/{analysis.id}/rerun?clone_timeout_seconds=180")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["status"] == "queued"
+        assert body["error_message"] is None
+        assert body["options"].get("clone_timeout_seconds") == 180
+        assert "review_priority" not in body["options"]
+        mock_enq.assert_called_once_with(analysis.id)
+    finally:
+        app.dependency_overrides.clear()

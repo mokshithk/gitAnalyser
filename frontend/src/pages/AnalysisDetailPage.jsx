@@ -17,6 +17,7 @@ export default function AnalysisDetailPage({ analysisId, onBack }) {
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('flags'); // 'flags', 'timeline', 'growth', 'similarity', 'commits'
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [rerunning, setRerunning] = useState(false);
   const [showExcluded, setShowExcluded] = useState(false);
   const [commitSearch, setCommitSearch] = useState('');
   const [selectedAuthor, setSelectedAuthor] = useState('ALL');
@@ -78,6 +79,18 @@ export default function AnalysisDetailPage({ analysisId, onBack }) {
     }
   };
 
+  const handleRerun = async () => {
+    setRerunning(true);
+    try {
+      const updated = await api.rerunAnalysis(analysisId);
+      setAnalysis(updated);
+    } catch (err) {
+      alert('Failed to re-run analysis: ' + err.message);
+    } finally {
+      setRerunning(false);
+    }
+  };
+
   if (loading && !analysis) {
     return (
       <div className="container" style={{ padding: '3rem 1.5rem', textAlign: 'center', color: '#94a3b8' }}>
@@ -121,6 +134,17 @@ export default function AnalysisDetailPage({ analysisId, onBack }) {
         <button onClick={onBack} className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>
           &larr; Back to Dashboard
         </button>
+
+        {analysis.status === 'failed' && analysis.input_type === 'git_url' && (
+          <button
+            onClick={handleRerun}
+            disabled={rerunning}
+            className="btn btn-primary"
+            style={{ fontSize: '0.8rem' }}
+          >
+            {rerunning ? 'Re-queuing...' : 'Re-run Analysis'}
+          </button>
+        )}
 
         {analysis.status === 'done' && (
           <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
