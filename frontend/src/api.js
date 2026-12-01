@@ -188,4 +188,17 @@ export const api = {
     a.click();
     a.remove();
   },
+
+  async downloadJsonReport(analysisId) {
+    const data = await this.getReport(analysisId);
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `CodeProvenance_Report_${analysisId}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };
