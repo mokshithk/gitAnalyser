@@ -18,6 +18,7 @@ export default function AnalysisDetailPage({ analysisId, onBack }) {
   const [activeTab, setActiveTab] = useState('flags'); // 'flags', 'timeline', 'growth', 'similarity', 'commits'
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [rerunning, setRerunning] = useState(false);
+  const [copiedSource, setCopiedSource] = useState(false);
   const [showExcluded, setShowExcluded] = useState(false);
   const [commitSearch, setCommitSearch] = useState('');
   const [selectedAuthor, setSelectedAuthor] = useState('ALL');
@@ -88,6 +89,17 @@ export default function AnalysisDetailPage({ analysisId, onBack }) {
       alert('Failed to re-run analysis: ' + err.message);
     } finally {
       setRerunning(false);
+    }
+  };
+
+  const handleCopySource = async () => {
+    if (!analysis?.source) return;
+    try {
+      await navigator.clipboard.writeText(analysis.source);
+      setCopiedSource(true);
+      setTimeout(() => setCopiedSource(false), 1800);
+    } catch {
+      // Fallback ignored if clipboard permission unavailable
     }
   };
 
@@ -189,9 +201,19 @@ export default function AnalysisDetailPage({ analysisId, onBack }) {
                 ID #{analysis.id}
               </span>
             </div>
-            <h1 style={{ fontSize: '1.4rem', fontWeight: 700, color: '#f8fafc', wordBreak: 'break-all' }}>
-              {analysis.source}
-            </h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <h1 style={{ fontSize: '1.4rem', fontWeight: 700, color: '#f8fafc', wordBreak: 'break-all', margin: 0 }}>
+                {analysis.source}
+              </h1>
+              <button
+                onClick={handleCopySource}
+                className="btn btn-secondary"
+                title="Copy repository source"
+                style={{ padding: '0.2rem 0.55rem', fontSize: '0.7rem' }}
+              >
+                {copiedSource ? 'Copied!' : 'Copy'}
+              </button>
+            </div>
           </div>
 
           <div style={{ textAlign: 'right' }}>
