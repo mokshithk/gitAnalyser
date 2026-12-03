@@ -199,3 +199,42 @@ def test_burst_alone_never_reaches_high(db_session, test_user):
     flags2 = generate_analysis_flags(analysis.id, db_session)
     bf2 = next(f for f in flags2 if f.type == "BURST_PACE_ANOMALY")
     assert bf2.severity == "high"
+
+def test_flags_sorted_by_severity(db_session, test_user):
+    from fastapi.testclient import TestClient
+    from backend.main import app
+    from backend.auth.dependencies import get_current_user
+
+    analysis = Analysis(
+        user_id=test_user.id,
+        input_type="git_url",
+        source="https://github.com/example/sort-flags.git",
+        mode="full",
+        status="done",
+    )
+    db_session.add(analysis)
+    db_session.commit()
+    db_session.refresh(analysis)
+
+    # Insert low, then medium, then high
+    for sev, title in [("low", "Low notice"), ("medium", "Medium alert"), ("high", "High risk")]:
+        db_session.add(Flag(
+            analysis_id=analysis.id,
+            type="TEST_FLAG",
+            severity=sev,
+            confidence=0.8,
+            title=title,
+            evidence={},
+            review_status="open",
+        ))
+    db_session.commit()
+
+    app.dependency_overrides[get_current_user] = lambda: test_user
+    try:
+        client = TestClient(app)
+        resp = client.get(f"/api/analyses/{analysis.id}/flags")
+        assert resp.status_code == 200
+        severities = [item["severity"] for item in resp.json()]
+        assert severities == ["high", "medium", "low"]
+    finally:
+        app.dependency_overrides.clear()

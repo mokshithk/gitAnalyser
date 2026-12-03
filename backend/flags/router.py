@@ -1,6 +1,7 @@
 from typing import List, Optional, Any
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy import case
 from sqlalchemy.orm import Session
 
 from backend.db.database import get_db
@@ -10,6 +11,17 @@ from backend.flags.engine import MANDATORY_DISCLAIMER, SYSTEM_LIMITATIONS
 from backend.flags.pdf_export import generate_pdf_report
 
 router = APIRouter(prefix="/analyses", tags=["flags_and_reports"])
+
+def _get_ordered_flags(db: Session, analysis_id: int) -> List[Flag]:
+    """Return flags ordered highest severity first (high -> medium -> low)."""
+    severity_rank = case(
+        {"high": 3, "medium": 2, "low": 1},
+        value=Flag.severity,
+        else_=0,
+    )
+    return db.query(Flag).filter(Flag.analysis_id == analysis_id).order_by(
+        severity_rank.desc(), Flag.id.asc()
+    ).all()
 
 class FlagUpdate(BaseModel):
     review_status: str # 'open', 'reviewed', 'dismissed'
@@ -54,10 +66,7 @@ def get_analysis_flags(
     if not analysis:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
 
-    flags = db.query(Flag).filter(Flag.analysis_id == analysis_id).order_by(
-        Flag.severity.desc(), Flag.id.asc()
-    ).all()
-    return flags
+    return _get_ordered_flags(db, analysis_id)
 
 @router.patch("/{analysis_id}/flags/{flag_id}", response_model=FlagResponse)
 def update_flag_review(
@@ -104,7 +113,7 @@ def get_full_report(
     if not analysis:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
 
-    flags = db.query(Flag).filter(Flag.analysis_id == analysis_id).all()
+    flags = _get_ordered_flags(db, analysis_id)
     matches_count = db.query(SimilarityMatch).filter(SimilarityMatch.analysis_id == analysis_id).count()
 
     opts = analysis.options or {}
@@ -140,7 +149,7 @@ def download_pdf_report(
     if not analysis:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
 
-    flags = db.query(Flag).filter(Flag.analysis_id == analysis_id).all()
+    flags = _get_ordered_flags(db, analysis_id)
     matches = db.query(SimilarityMatch).filter(SimilarityMatch.analysis_id == analysis_id).all()
     opts = analysis.options or {}
     commit_metrics = opts.get("commit_metrics") or {}
