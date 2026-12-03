@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 
 export default function MatchViewer({ matches }) {
   const [selectedMatchIndex, setSelectedMatchIndex] = useState(0);
+  const [pairSearch, setPairSearch] = useState('');
+  const [exactOnly, setExactOnly] = useState(false);
 
   if (!matches || matches.length === 0) {
     return (
@@ -14,6 +16,21 @@ export default function MatchViewer({ matches }) {
   const activeMatch = matches[selectedMatchIndex] || matches[0];
   const matchedPairs = activeMatch.details?.matched_pairs || [];
 
+  const filteredPairs = matchedPairs
+    .filter((pair) => {
+      if (exactOnly && pair.match_type !== 'exact_ast') return false;
+      if (!pairSearch.trim()) return true;
+      const q = pairSearch.trim().toLowerCase();
+      return (
+        (pair.source_function || '').toLowerCase().includes(q) ||
+        (pair.target_function || '').toLowerCase().includes(q) ||
+        (pair.source_file || '').toLowerCase().includes(q) ||
+        (pair.target_file || '').toLowerCase().includes(q)
+      );
+    })
+    .slice()
+    .sort((a, b) => (b.similarity_score || 1) - (a.similarity_score || 1));
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {/* Target Selector Tabs */}
@@ -21,10 +38,11 @@ export default function MatchViewer({ matches }) {
         {matches.map((m, idx) => {
           const isSelected = idx === selectedMatchIndex;
           const scorePercent = Math.round(m.score * 100);
+          const cleanLabel = m.target_ref.replace(/\/+$/, '').split('/').pop() || m.target_ref;
           return (
             <button
               key={m.id || idx}
-              onClick={() => setSelectedMatchIndex(idx)}
+              onClick={() => { setSelectedMatchIndex(idx); setPairSearch(''); setExactOnly(false); }}
               className="btn btn-secondary"
               style={{
                 background: isSelected ? '#1e293b' : '#0b1120',
@@ -34,7 +52,7 @@ export default function MatchViewer({ matches }) {
                 whiteSpace: 'nowrap',
               }}
             >
-              <span>{m.target_ref.split('/').pop() || m.target_ref}</span>
+              <span>{cleanLabel}</span>
               <span className={`badge ${scorePercent >= 85 ? 'badge-high' : 'badge-medium'}`} style={{ fontSize: '0.65rem' }}>
                 {scorePercent}%
               </span>
@@ -43,8 +61,8 @@ export default function MatchViewer({ matches }) {
         })}
       </div>
 
-      {/* Target Overview */}
-      <div className="card-elevated" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+      {/* Target Overview & Pair Filter Controls */}
+      <div className="card-elevated" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
           <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Comparing against: </span>
           <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#38bdf8', fontFamily: 'var(--font-mono)' }}>
@@ -54,14 +72,41 @@ export default function MatchViewer({ matches }) {
             ({activeMatch.target_type})
           </span>
         </div>
-        <div style={{ fontSize: '0.8rem', color: '#cbd5e1' }}>
-          <strong>{matchedPairs.length}</strong> matched function pair(s)
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <input
+            type="text"
+            value={pairSearch}
+            onChange={(e) => setPairSearch(e.target.value)}
+            placeholder="Filter by function or file..."
+            className="form-input"
+            style={{ width: '210px', padding: '0.3rem 0.6rem', fontSize: '0.75rem' }}
+          />
+          <button
+            onClick={() => setExactOnly(!exactOnly)}
+            className="btn btn-secondary"
+            style={{
+              padding: '0.3rem 0.65rem',
+              fontSize: '0.75rem',
+              background: exactOnly ? '#1e293b' : 'transparent',
+              borderColor: exactOnly ? '#f87171' : '#334155',
+              color: exactOnly ? '#f87171' : '#94a3b8',
+            }}
+          >
+            Exact AST Only
+          </button>
+          <span style={{ fontSize: '0.8rem', color: '#cbd5e1' }}>
+            <strong>{filteredPairs.length}</strong> / {matchedPairs.length} pair(s)
+          </span>
         </div>
       </div>
 
       {/* Matched Pairs Side-by-Side Diff */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        {matchedPairs.map((pair, pIdx) => {
+        {filteredPairs.length === 0 ? (
+          <div className="card" style={{ textAlign: 'center', padding: '1.5rem', color: '#94a3b8', fontSize: '0.85rem' }}>
+            No matched function pairs match this filter.
+          </div>
+        ) : filteredPairs.map((pair, pIdx) => {
           const simPct = Math.round((pair.similarity_score || 1.0) * 100);
           return (
             <div key={pIdx} className="card" style={{ padding: '1rem', background: '#0b1120', borderColor: '#334155' }}>
