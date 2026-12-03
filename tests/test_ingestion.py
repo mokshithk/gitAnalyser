@@ -273,3 +273,34 @@ def test_git_url_validation():
     for bad in ["", "   ", "file:///etc/passwd", "not a url", "https://github.com/foo bar"]:
         with pytest.raises(ValidationError):
             GitUrlAnalysisRequest(repo_url=bad)
+
+def test_access_token_scrubbed(db_session, test_user):
+    from backend.ingestion.schemas import AnalysisItemResponse
+
+    analysis = Analysis(
+        user_id=test_user.id,
+        input_type="git_url",
+        source="https://github.com/example/private.git",
+        mode="full",
+        status="queued",
+        options={"access_token": "ghp_secret_token_123"},
+    )
+    db_session.add(analysis)
+    db_session.commit()
+    db_session.refresh(analysis)
+
+    # Schema serialization must never leak access_token
+    serialized = AnalysisItemResponse.model_validate(analysis)
+    assert "access_token" not in (serialized.options or {})
+
+    # Pipeline failure must also scrub access_token from DB options
+    with patch("backend.ingestion.git_cloner.subprocess.run", side_effect=subprocess.TimeoutExpired(cmd=["git", "clone"], timeout=60)):
+        run_pipeline(analysis.id)
+
+    fresh_db = SessionLocal()
+    try:
+        reloaded = fresh_db.query(Analysis).filter(Analysis.id == analysis.id).first()
+        assert reloaded.status == "failed"
+        assert "access_token" not in (reloaded.options or {})
+    finally:
+        fresh_db.close()

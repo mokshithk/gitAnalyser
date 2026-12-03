@@ -47,3 +47,12 @@ class AnalysisItemResponse(BaseModel):
     finished_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("options")
+    @classmethod
+    def redact_access_token(cls, v: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+        if isinstance(v, dict) and "access_token" in v:
+            cleaned = dict(v)
+            cleaned.pop("access_token", None)
+            return cleaned
+        return v

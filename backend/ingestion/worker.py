@@ -33,7 +33,7 @@ def run_pipeline(analysis_id: int):
             analysis.status = "cloning"
             db.commit()
 
-            options = analysis.options or {}
+            options = dict(analysis.options or {})
             access_token = options.get("access_token")
             timeout_seconds = options.get("clone_timeout_seconds")
             clone_repository(
@@ -42,6 +42,10 @@ def run_pipeline(analysis_id: int):
                 access_token=access_token,
                 timeout_seconds=timeout_seconds,
             )
+            if "access_token" in options:
+                options.pop("access_token", None)
+                analysis.options = options
+                db.commit()
 
         # 2. Inspect git mode & languages
         mode = detect_git_mode(workdir)
@@ -84,6 +88,7 @@ def run_pipeline(analysis_id: int):
             analysis.error_message = str(e)
             analysis.finished_at = datetime.now(timezone.utc)
             opts = dict(analysis.options or {})
+            opts.pop("access_token", None)
             opts["review_priority"] = "NOT ANALYZED"
             analysis.options = opts
             db.commit()
