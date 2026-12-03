@@ -8,6 +8,7 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
 
   const [statusFilter, setStatusFilter] = useState('');
   const [modeFilter, setModeFilter] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState('');
   const [search, setSearch] = useState('');
 
   const loadData = async () => {
@@ -45,11 +46,16 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
     }
   };
 
+  const getPriorityValue = (a) => {
+    if (a.status === 'failed') return 'NOT ANALYZED';
+    return a.options?.review_priority || (a.status === 'done' ? 'CLEAN' : 'PENDING');
+  };
+
   const getPriorityBadge = (a) => {
     if (a.status === 'failed') {
       return <span className="badge badge-neutral">NOT ANALYZED</span>;
     }
-    const priority = a.options?.review_priority || (a.status === 'done' ? 'CLEAN' : 'PENDING');
+    const priority = getPriorityValue(a);
     const classes = {
       HIGH: 'badge-high',
       MEDIUM: 'badge-medium',
@@ -87,10 +93,16 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
 
   const summaryCounts = {
     total: analyses.length,
-    high: analyses.filter(a => a.status === 'done' && a.options?.review_priority === 'HIGH').length,
-    clean: analyses.filter(a => a.status === 'done' && (!a.options?.review_priority || a.options?.review_priority === 'CLEAN')).length,
+    high: analyses.filter(a => getPriorityValue(a) === 'HIGH').length,
+    clean: analyses.filter(a => getPriorityValue(a) === 'CLEAN').length,
     failed: analyses.filter(a => a.status === 'failed').length,
   };
+
+  const visibleAnalyses = priorityFilter
+    ? analyses.filter(a => getPriorityValue(a) === priorityFilter)
+    : analyses;
+
+  const hasActiveFilters = Boolean(search || statusFilter || modeFilter || priorityFilter);
 
   return (
     <div className="container" style={{ padding: '2rem 1.5rem' }}>
@@ -112,19 +124,35 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
 
       {/* Summary Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-        <div className="card" style={{ padding: '0.9rem 1.1rem', background: '#1e293b' }}>
+        <div
+          onClick={() => setPriorityFilter('')}
+          className="card"
+          style={{ padding: '0.9rem 1.1rem', background: '#1e293b', cursor: 'pointer', borderColor: !priorityFilter ? '#38bdf8' : undefined }}
+        >
           <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Total Scans</div>
           <div className="font-mono" style={{ fontSize: '1.4rem', fontWeight: 700, color: '#f8fafc', marginTop: '0.2rem' }}>{summaryCounts.total}</div>
         </div>
-        <div className="card" style={{ padding: '0.9rem 1.1rem', background: '#1e293b' }}>
+        <div
+          onClick={() => setPriorityFilter(priorityFilter === 'HIGH' ? '' : 'HIGH')}
+          className="card"
+          style={{ padding: '0.9rem 1.1rem', background: '#1e293b', cursor: 'pointer', borderColor: priorityFilter === 'HIGH' ? '#f87171' : undefined }}
+        >
           <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>High Priority</div>
           <div className="font-mono" style={{ fontSize: '1.4rem', fontWeight: 700, color: '#f87171', marginTop: '0.2rem' }}>{summaryCounts.high}</div>
         </div>
-        <div className="card" style={{ padding: '0.9rem 1.1rem', background: '#1e293b' }}>
+        <div
+          onClick={() => setPriorityFilter(priorityFilter === 'CLEAN' ? '' : 'CLEAN')}
+          className="card"
+          style={{ padding: '0.9rem 1.1rem', background: '#1e293b', cursor: 'pointer', borderColor: priorityFilter === 'CLEAN' ? '#4ade80' : undefined }}
+        >
           <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Clean</div>
           <div className="font-mono" style={{ fontSize: '1.4rem', fontWeight: 700, color: '#4ade80', marginTop: '0.2rem' }}>{summaryCounts.clean}</div>
         </div>
-        <div className="card" style={{ padding: '0.9rem 1.1rem', background: '#1e293b' }}>
+        <div
+          onClick={() => setPriorityFilter(priorityFilter === 'NOT ANALYZED' ? '' : 'NOT ANALYZED')}
+          className="card"
+          style={{ padding: '0.9rem 1.1rem', background: '#1e293b', cursor: 'pointer', borderColor: priorityFilter === 'NOT ANALYZED' ? '#94a3b8' : undefined }}
+        >
           <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Failed</div>
           <div className="font-mono" style={{ fontSize: '1.4rem', fontWeight: 700, color: '#94a3b8', marginTop: '0.2rem' }}>{summaryCounts.failed}</div>
         </div>
@@ -141,6 +169,21 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
               onChange={(e) => setSearch(e.target.value)}
               className="form-input"
             />
+          </div>
+
+          <div style={{ minWidth: '150px' }}>
+            <select
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value)}
+              className="form-input"
+            >
+              <option value="">All Priorities</option>
+              <option value="HIGH">High Priority</option>
+              <option value="MEDIUM">Medium Priority</option>
+              <option value="LOW">Low Priority</option>
+              <option value="CLEAN">Clean</option>
+              <option value="NOT ANALYZED">Not Analyzed</option>
+            </select>
           </div>
 
           <div style={{ minWidth: '150px' }}>
@@ -169,6 +212,21 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
               <option value="similarity_only">Similarity Only</option>
             </select>
           </div>
+
+          {hasActiveFilters && (
+            <button
+              onClick={() => {
+                setSearch('');
+                setPriorityFilter('');
+                setStatusFilter('');
+                setModeFilter('');
+              }}
+              className="btn btn-secondary"
+              style={{ fontSize: '0.8rem' }}
+            >
+              Reset
+            </button>
+          )}
         </div>
       </div>
 
@@ -177,17 +235,21 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
         <div className="card" style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
           Loading analyses...
         </div>
-      ) : analyses.length === 0 ? (
+      ) : visibleAnalyses.length === 0 ? (
         <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
           <div style={{ fontSize: '1.1rem', fontWeight: 600, color: '#e2e8f0', marginBottom: '0.5rem' }}>
-            No analyses submitted yet
+            {hasActiveFilters ? 'No analyses match current filters' : 'No analyses submitted yet'}
           </div>
           <p style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: '1.25rem' }}>
-            Submit a public or private Git URL or upload a zip archive to triage code provenance.
+            {hasActiveFilters
+              ? 'Try clearing or adjusting your filter criteria.'
+              : 'Submit a public or private Git URL or upload a zip archive to triage code provenance.'}
           </p>
-          <button onClick={onNewAnalysis} className="btn btn-primary">
-            Submit First Repository
-          </button>
+          {!hasActiveFilters && (
+            <button onClick={onNewAnalysis} className="btn btn-primary">
+              Submit First Repository
+            </button>
+          )}
         </div>
       ) : (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -204,7 +266,7 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
                 </tr>
               </thead>
               <tbody>
-                {analyses.map((a) => (
+                {visibleAnalyses.map((a) => (
                   <tr
                     key={a.id}
                     onClick={() => onSelectAnalysis(a.id)}
