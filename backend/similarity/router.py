@@ -29,6 +29,18 @@ class PairwiseMatrixResponse(BaseModel):
     matrix: List[List[float]]
     labels: List[str]
 
+def _matches_peer_analysis(other: Analysis, target_ref: Any) -> bool:
+    """Match SimilarityMatch.target_ref against a peer Analysis (raw URL, ID, or 'Analysis #<id> (<src>)')."""
+    ref = str(target_ref or "")
+    if not ref:
+        return False
+    return (
+        other.source == ref
+        or str(other.id) == ref
+        or ref == f"Analysis #{other.id} ({other.source})"
+        or ref.startswith(f"Analysis #{other.id} ")
+    )
+
 @router.post("/pairwise-matrix", response_model=PairwiseMatrixResponse)
 def get_pairwise_similarity_matrix(
     payload: Optional[PairwiseMatrixRequest] = None,
@@ -44,7 +56,7 @@ def get_pairwise_similarity_matrix(
         return PairwiseMatrixResponse(items=[], matrix=[], labels=[])
 
     ids = [a.id for a in analyses]
-    labels = [f"#{a.id} {a.source.split('/')[-1] or a.source}" for a in analyses]
+    labels = [f"#{a.id} {a.source.rstrip('/').split('/')[-1] or a.source}" for a in analyses]
 
     # Query all matches between these analyses
     matches = db.query(SimilarityMatch).filter(
@@ -58,7 +70,7 @@ def get_pairwise_similarity_matrix(
         for other in analyses:
             if other.id == src_id:
                 continue
-            if other.source == m.target_ref or str(other.id) == str(m.target_ref):
+            if _matches_peer_analysis(other, m.target_ref):
                 prev = score_lookup.get((src_id, other.id), 0.0)
                 highest = max(prev, m.score)
                 score_lookup[(src_id, other.id)] = highest

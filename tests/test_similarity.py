@@ -166,3 +166,29 @@ def test_pairwise_matrix_and_csv_export():
     csv_resp = export_pairwise_similarity_csv(mock_user, mock_db)
     assert csv_resp.media_type == "text/csv"
     assert b"85.0%" in csv_resp.body
+
+def test_pairwise_matrix_matches_formatted_peer_label():
+    from unittest.mock import MagicMock
+    from backend.similarity.router import get_pairwise_similarity_matrix
+    from backend.db.models import Analysis
+
+    mock_user = MagicMock(id=1)
+    a1 = MagicMock(id=2, source="https://github.com/ex/r1.git", mode="full", created_at=None)
+    a2 = MagicMock(id=20, source="https://github.com/ex/r2.git", mode="full", created_at=None)
+    a3 = MagicMock(id=30, source="https://github.com/ex/r3.git", mode="full", created_at=None)
+
+    # Engine stores target_ref as "Analysis #<id> (<source>)"
+    m = MagicMock(analysis_id=30, target_ref="Analysis #20 (https://github.com/ex/r2.git)", score=0.92)
+
+    mock_db = MagicMock()
+    mock_query_a = MagicMock()
+    mock_query_a.filter.return_value.order_by.return_value.limit.return_value.all.return_value = [a1, a2, a3]
+    mock_query_m = MagicMock()
+    mock_query_m.filter.return_value.all.return_value = [m]
+    mock_db.query.side_effect = lambda model: mock_query_a if model == Analysis else mock_query_m
+
+    res = get_pairwise_similarity_matrix(None, mock_user, mock_db)
+    # a2 (idx 1) and a3 (idx 2) must match 0.92; a1 (#2, idx 0) must NOT prefix-match #20
+    assert res.matrix[1][2] == 0.92
+    assert res.matrix[2][1] == 0.92
+    assert res.matrix[0][2] == 0.0
