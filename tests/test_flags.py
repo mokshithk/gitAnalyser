@@ -238,3 +238,25 @@ def test_flags_sorted_by_severity(db_session, test_user):
         assert severities == ["high", "medium", "low"]
     finally:
         app.dependency_overrides.clear()
+
+def test_pdf_escapes_xml_characters():
+    from types import SimpleNamespace
+    analysis = SimpleNamespace(
+        id=99,
+        source="https://github.com/org/repo?a=1&b=<test>",
+        input_type="git_url",
+        mode="full",
+        status="done",
+        options={"review_priority": "MEDIUM"},
+    )
+    flag = SimpleNamespace(
+        severity="medium",
+        title="Burst <15 mins & >500 lines",
+        evidence={
+            "description": "1 commit(s) introduced large change (< 15 mins).",
+            "questions": ["Check <a> & b?"],
+        },
+    )
+    pdf_bytes = generate_pdf_report(analysis, [flag], [], {"total_commits": 4, "final_codebase_lines": 500})
+    assert pdf_bytes.startswith(b"%PDF-")
+    assert len(pdf_bytes) > 1000

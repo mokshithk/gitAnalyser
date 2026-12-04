@@ -1,5 +1,6 @@
 import io
 from datetime import datetime, timezone
+from xml.sax.saxutils import escape as xml_escape
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -7,6 +8,10 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.lib.units import inch
 
 from backend.flags.engine import MANDATORY_DISCLAIMER, SYSTEM_LIMITATIONS
+
+def _esc(val) -> str:
+    """Escape dynamic text for ReportLab's XML Paragraph parser."""
+    return xml_escape("" if val is None else str(val))
 
 def generate_pdf_report(analysis, flags, matches, commit_metrics) -> bytes:
     """
@@ -114,10 +119,10 @@ def generate_pdf_report(analysis, flags, matches, commit_metrics) -> bytes:
     priority_table = Table(
         [
             [
-                Paragraph(f"<b>SOURCE:</b> {analysis.source}", body_style),
-                Paragraph(f"<b>INPUT:</b> {analysis.input_type.upper()}", body_style),
-                Paragraph(f"<b>MODE:</b> {analysis.mode.upper()}", body_style),
-                Paragraph(f"<b>TRIAGE PRIORITY:</b> <font color='{banner_color.hexval()}'><b>{priority}</b></font>", body_style),
+                Paragraph(f"<b>SOURCE:</b> {_esc(analysis.source)}", body_style),
+                Paragraph(f"<b>INPUT:</b> {_esc(analysis.input_type.upper())}", body_style),
+                Paragraph(f"<b>MODE:</b> {_esc(analysis.mode.upper())}", body_style),
+                Paragraph(f"<b>TRIAGE PRIORITY:</b> <font color='{banner_color.hexval()}'><b>{_esc(priority)}</b></font>", body_style),
             ]
         ],
         colWidths=[200, 75, 75, 190],
@@ -132,7 +137,7 @@ def generate_pdf_report(analysis, flags, matches, commit_metrics) -> bytes:
 
     # Mandatory Disclaimer Notice
     disclaimer_table = Table(
-        [[Paragraph(f"<b>MANDATORY NOTICE:</b> {MANDATORY_DISCLAIMER}", disclaimer_style)]],
+        [[Paragraph(f"<b>MANDATORY NOTICE:</b> {_esc(MANDATORY_DISCLAIMER)}", disclaimer_style)]],
         colWidths=[540],
     )
     disclaimer_table.setStyle(TableStyle([
@@ -152,8 +157,8 @@ def generate_pdf_report(analysis, flags, matches, commit_metrics) -> bytes:
 
     metrics_data = [
         [Paragraph("Metric", bold_cell_style), Paragraph("Value", bold_cell_style), Paragraph("Metric", bold_cell_style), Paragraph("Value", bold_cell_style)],
-        [Paragraph("Total Commits", table_cell_style), Paragraph(str(total_commits), table_cell_style), Paragraph("Primary Language", table_cell_style), Paragraph(str(primary_lang), table_cell_style)],
-        [Paragraph("Final Net Lines", table_cell_style), Paragraph(str(final_lines), table_cell_style), Paragraph("Longest Inactive Gap", table_cell_style), Paragraph(str(longest_gap), table_cell_style)],
+        [Paragraph("Total Commits", table_cell_style), Paragraph(_esc(total_commits), table_cell_style), Paragraph("Primary Language", table_cell_style), Paragraph(_esc(primary_lang), table_cell_style)],
+        [Paragraph("Final Net Lines", table_cell_style), Paragraph(_esc(final_lines), table_cell_style), Paragraph("Longest Inactive Gap", table_cell_style), Paragraph(_esc(longest_gap), table_cell_style)],
         [Paragraph("Total Flags Triggered", table_cell_style), Paragraph(str(len(flags)), table_cell_style), Paragraph("Similarity Matches Found", table_cell_style), Paragraph(str(len(matches)), table_cell_style)],
     ]
     metrics_table = Table(metrics_data, colWidths=[135, 135, 135, 135])
@@ -184,9 +189,9 @@ def generate_pdf_report(analysis, flags, matches, commit_metrics) -> bytes:
             ]
             for se in sample_excluded[:5]:
                 ex_data.append([
-                    Paragraph(str(se.get("file", ""))[:50], table_cell_style),
+                    Paragraph(_esc(str(se.get("file", ""))[:50]), table_cell_style),
                     Paragraph(f"+{se.get('lines', 0):,}", table_cell_style),
-                    Paragraph(str(se.get("reason", "")), table_cell_style),
+                    Paragraph(_esc(se.get("reason", "")), table_cell_style),
                 ])
             ex_table = Table(ex_data, colWidths=[250, 70, 220])
             ex_table.setStyle(TableStyle([
@@ -205,7 +210,7 @@ def generate_pdf_report(analysis, flags, matches, commit_metrics) -> bytes:
         for idx, flg in enumerate(flags, start=1):
             sev_badge = flg.severity.upper()
             sev_color = "#ef4444" if sev_badge == "HIGH" else "#f59e0b" if sev_badge == "MEDIUM" else "#3b82f6"
-            story.append(Paragraph(f"<b>Flag {idx}: [{sev_badge}] {flg.title}</b>", ParagraphStyle(
+            story.append(Paragraph(f"<b>Flag {idx}: [{_esc(sev_badge)}] {_esc(flg.title)}</b>", ParagraphStyle(
                 "FlagTitle", parent=body_style, fontName="Helvetica-Bold", fontSize=9.5, leading=13, textColor=colors.HexColor(sev_color)
             )))
 
@@ -226,13 +231,13 @@ def generate_pdf_report(analysis, flags, matches, commit_metrics) -> bytes:
                 ev_summary.append(f"Matched Functions Count: {ev['matched_functions_count']}")
 
             if ev_summary:
-                story.append(Paragraph("<b>Evidence:</b> " + " | ".join(ev_summary), body_style))
+                story.append(Paragraph("<b>Evidence:</b> " + " | ".join(_esc(item) for item in ev_summary), body_style))
 
             questions = ev.get("questions", [])
             if questions:
                 story.append(Paragraph("<b>Suggested Interview Questions:</b>", ParagraphStyle("QTitle", parent=body_style, fontName="Helvetica-Bold", fontSize=8.5)))
                 for q in questions:
-                    story.append(Paragraph(f"&bull; {q}", ParagraphStyle("QItem", parent=body_style, leftIndent=12, fontSize=8.5, leading=11)))
+                    story.append(Paragraph(f"&bull; {_esc(q)}", ParagraphStyle("QItem", parent=body_style, leftIndent=12, fontSize=8.5, leading=11)))
             story.append(Spacer(1, 6))
 
     story.append(Spacer(1, 10))
@@ -246,8 +251,8 @@ def generate_pdf_report(analysis, flags, matches, commit_metrics) -> bytes:
         for m in matches[:5]:
             det = m.details or {}
             match_table_data.append([
-                Paragraph(str(m.target_ref)[:50], table_cell_style),
-                Paragraph(str(m.target_type), table_cell_style),
+                Paragraph(_esc(str(m.target_ref)[:50]), table_cell_style),
+                Paragraph(_esc(m.target_type), table_cell_style),
                 Paragraph(f"{int(m.score * 100)}%", table_cell_style),
                 Paragraph(str(det.get("matched_functions_count", 0)), table_cell_style),
             ])
@@ -265,7 +270,7 @@ def generate_pdf_report(analysis, flags, matches, commit_metrics) -> bytes:
     limitations_data = []
     for lim in SYSTEM_LIMITATIONS:
         limitations_data.append([
-            Paragraph(f"&bull; <b>{lim['title']}:</b> {lim['description']}", body_style)
+            Paragraph(f"&bull; <b>{_esc(lim['title'])}:</b> {_esc(lim['description'])}", body_style)
         ])
     lim_table = Table(limitations_data, colWidths=[540])
     lim_table.setStyle(TableStyle([
