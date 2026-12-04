@@ -237,3 +237,39 @@ def test_export_commits_csv(db_session, test_user):
         assert "Initial setup" in text
     finally:
         app.dependency_overrides.clear()
+
+def test_commit_date_range_filter(tmp_path, db_session, test_user):
+    repo_dir = tmp_path / "date_filter_repo"
+    repo = git.Repo.init(repo_dir)
+    f = repo_dir / "main.py"
+
+    day1 = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+    for i in range(5):
+        dt = day1 + timedelta(days=i)
+        f.write_text(f"val = {i}\n")
+        repo.index.add(["main.py"])
+        repo.index.commit(f"Day {i + 1}", commit_date=dt, author_date=dt)
+
+    analysis = Analysis(
+        user_id=test_user.id,
+        input_type="git_url",
+        source="https://example.com/dated.git",
+        mode="full",
+        status="parsing",
+    )
+    db_session.add(analysis)
+    db_session.commit()
+    db_session.refresh(analysis)
+
+    # Filter to days 2..4 using naive ISO date strings
+    res = analyze_commit_history(
+        analysis.id,
+        repo_dir,
+        db_session,
+        options={"start_date": "2026-01-02", "end_date": "2026-01-04"},
+    )
+    assert res["total_commits"] == 3
+    assert res["thin_history"] is True
+
+    stored = db_session.query(Commit).filter(Commit.analysis_id == analysis.id).all()
+    assert [c.message for c in stored] == ["Day 2", "Day 3", "Day 4"]

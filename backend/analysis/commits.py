@@ -19,6 +19,18 @@ def parse_git_datetime(git_dt) -> datetime:
         return git_dt.astimezone(timezone.utc)
     return datetime.now(timezone.utc)
 
+def parse_filter_datetime(val: Any, end_of_day_if_date_only: bool = False) -> Optional[datetime]:
+    """Parse an ISO date/datetime filter value into a timezone-aware UTC datetime."""
+    if not val:
+        return None
+    if isinstance(val, datetime):
+        return parse_git_datetime(val)
+    text = str(val).strip()
+    dt = datetime.fromisoformat(text)
+    if end_of_day_if_date_only and len(text) == 10:
+        dt = dt.replace(hour=23, minute=59, second=59)
+    return parse_git_datetime(dt)
+
 def is_ignored_file(fpath: str, insertions: int) -> tuple[bool, str]:
     """
     Checks if a file path belongs to ignored directories, lockfiles, minified files,
@@ -111,10 +123,9 @@ def analyze_commit_history(
 
     # Topological & chronological order: oldest to newest
     raw_commits = list(repo.iter_commits("HEAD", reverse=True))
-    total_commit_count = len(raw_commits)
 
-    if total_commit_count == 0:
-        return {"thin_history": True, "message": "insufficient history to analyze"}
+    if not raw_commits:
+        return {"thin_history": True, "warning": "insufficient history to analyze", "message": "insufficient history to analyze"}
 
     parsed_commits: list[dict[str, Any]] = []
     db_commits: list[Commit] = []
@@ -126,15 +137,18 @@ def analyze_commit_history(
     intervals_seconds: list[float] = []
 
     # Filter by start_date / end_date if requested in options
-    start_filter = options.get("start_date")
-    end_filter = options.get("end_date")
-    start_dt = datetime.fromisoformat(start_filter) if start_filter else None
-    end_dt = datetime.fromisoformat(end_filter) if end_filter else None
+    start_dt = parse_filter_datetime(options.get("start_date"), end_of_day_if_date_only=False)
+    end_dt = parse_filter_datetime(options.get("end_date"), end_of_day_if_date_only=True)
 
-    # First pass: collect and store commits
-    for idx, c in enumerate(raw_commits):
+    # First pass: collect and store commits within requested date window
+    for c in raw_commits:
         c_author_dt = parse_git_datetime(c.authored_date)
         c_commit_dt = parse_git_datetime(c.committed_date)
+
+        if start_dt and c_commit_dt < start_dt:
+            continue
+        if end_dt and c_commit_dt > end_dt:
+            continue
 
         added, deleted, files, excluded_items = extract_commit_stats(c)
         all_excluded_files.extend(excluded_items)
@@ -144,7 +158,7 @@ def analyze_commit_history(
         c_author_email = str(c.author.email or "").strip().lower()
 
         c_info = {
-            "index": idx,
+            "index": len(parsed_commits),
             "sha": c.hexsha,
             "author_name": c_author_name,
             "author_email": c_author_email,
@@ -188,9 +202,24 @@ def analyze_commit_history(
             "total_lines": running_net_lines,
         })
 
-    # Save commits to database
-    db.add_all(db_commits)
+    # Save commits to database (clear stale rows on re-run)
+    db.query(Commit).filter(Commit.analysis_id == analysis_id).delete()
+    if db_commits:
+        db.add_all(db_commits)
     db.commit()
+
+    total_commit_count = len(parsed_commits)
+    if total_commit_count == 0:
+        metrics = {
+            "thin_history": True,
+            "total_commits": 0,
+            "final_codebase_lines": 0,
+            "warning": "insufficient history to analyze",
+            "growth_timeline": [],
+            "authors": [],
+        }
+        _update_analysis_options(db, analysis_id, "commit_metrics", metrics)
+        return metrics
 
     # Total net lines at end of history
     final_codebase_lines = running_net_lines if running_net_lines > 0 else sum(c["lines_added"] for c in parsed_commits)
