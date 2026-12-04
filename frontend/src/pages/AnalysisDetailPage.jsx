@@ -22,6 +22,7 @@ export default function AnalysisDetailPage({ analysisId, onBack }) {
   const [showExcluded, setShowExcluded] = useState(false);
   const [commitSearch, setCommitSearch] = useState('');
   const [selectedAuthor, setSelectedAuthor] = useState('ALL');
+  const [loadingMoreCommits, setLoadingMoreCommits] = useState(false);
 
   const fetchAnalysisData = async () => {
     try {
@@ -30,7 +31,7 @@ export default function AnalysisDetailPage({ analysisId, onBack }) {
 
       if (a.status === 'done') {
         const [commRes, flgRes, matchRes] = await Promise.all([
-          api.getCommits(analysisId, 200),
+          api.getCommits(analysisId, 500, 0),
           api.getFlags(analysisId),
           api.getMatches(analysisId),
         ]);
@@ -100,6 +101,20 @@ export default function AnalysisDetailPage({ analysisId, onBack }) {
       setTimeout(() => setCopiedSource(false), 1800);
     } catch {
       // Fallback ignored if clipboard permission unavailable
+    }
+  };
+
+  const handleLoadMoreCommits = async () => {
+    setLoadingMoreCommits(true);
+    try {
+      const nextBatch = await api.getCommits(analysisId, 500, commits.length);
+      if (nextBatch.length > 0) {
+        setCommits(prev => [...prev, ...nextBatch]);
+      }
+    } catch (err) {
+      alert('Failed to load more commits: ' + err.message);
+    } finally {
+      setLoadingMoreCommits(false);
     }
   };
 
@@ -434,7 +449,7 @@ export default function AnalysisDetailPage({ analysisId, onBack }) {
                   color: activeTab === 'commits' ? '#f8fafc' : '#94a3b8'
                 }}
               >
-                Raw Commits ({commits.length})
+                Raw Commits ({commitMetrics.total_commits || commits.length})
               </button>
             )}
           </div>
@@ -517,8 +532,18 @@ export default function AnalysisDetailPage({ analysisId, onBack }) {
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                      Showing <strong>{filteredCommits.length}</strong> of {commits.length} commits
+                      Showing <strong>{filteredCommits.length}</strong> of {commitMetrics.total_commits || commits.length} commits
                     </span>
+                    {(commitMetrics.total_commits || 0) > commits.length && (
+                      <button
+                        onClick={handleLoadMoreCommits}
+                        disabled={loadingMoreCommits}
+                        className="btn btn-secondary"
+                        style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem', borderColor: '#0284c7', color: '#38bdf8' }}
+                      >
+                        {loadingMoreCommits ? 'Loading...' : `Load More (${(commitMetrics.total_commits || 0) - commits.length} left)`}
+                      </button>
+                    )}
                     <button
                       onClick={() => api.downloadCommitsCsv(analysisId).catch(err => alert(err.message))}
                       className="btn btn-secondary"
