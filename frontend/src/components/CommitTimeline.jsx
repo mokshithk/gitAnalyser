@@ -63,9 +63,11 @@ export default function CommitTimeline({ commits, bursts, largeShareCommits }) {
                   <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#f8fafc' }}>
                     {c.author_name}
                   </span>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                    &lt;{c.author_email}&gt;
-                  </span>
+                  {c.author_email && (
+                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                      &lt;{c.author_email}&gt;
+                    </span>
+                  )}
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>

@@ -56,7 +56,7 @@ export default function ActivityHeatmap({ matrix }) {
                     border: '1px solid #0f172a',
                     cursor: 'pointer'
                   }}
-                  title={`${day} at ${h}:00 &mdash; ${count} commit(s)`}
+                  title={`${day} at ${h}:00 — ${count} ${count === 1 ? 'commit' : 'commits'}`}
                 />
               );
             })}
@@ -69,6 +69,7 @@ export default function ActivityHeatmap({ matrix }) {
           <span style={{ width: '12px', height: '12px', background: '#1e293b', borderRadius: '2px' }}></span>
           <span style={{ width: '12px', height: '12px', background: '#14532d', borderRadius: '2px' }}></span>
           <span style={{ width: '12px', height: '12px', background: '#15803d', borderRadius: '2px' }}></span>
+          <span style={{ width: '12px', height: '12px', background: '#16a34a', borderRadius: '2px' }}></span>
           <span style={{ width: '12px', height: '12px', background: '#22c55e', borderRadius: '2px' }}></span>
           <span>More</span>
         </div>
