@@ -192,3 +192,30 @@ def test_pairwise_matrix_matches_formatted_peer_label():
     assert res.matrix[1][2] == 0.92
     assert res.matrix[2][1] == 0.92
     assert res.matrix[0][2] == 0.0
+
+def test_ast_normalization_varargs_kwargs_and_except():
+    src_a = """
+def run_job(first, /, *items, scale=1, **extra):
+    results = []
+    for item in items:
+        try:
+            results.append(int(item) * scale + first)
+        except ValueError as err:
+            results.append(len(str(err)))
+    return results, extra
+"""
+    src_b = """
+def exec_task(base, /, *vals, factor=1, **opts):
+    out = []
+    for val in vals:
+        try:
+            out.append(int(val) * factor + base)
+        except ValueError as exc:
+            out.append(len(str(exc)))
+    return out, opts
+"""
+    fps_a = extract_function_fingerprints_from_source(src_a, "a.py")
+    fps_b = extract_function_fingerprints_from_source(src_b, "b.py")
+    assert len(fps_a) == 1 and len(fps_b) == 1
+    assert fps_a[0].structural_hash == fps_b[0].structural_hash
+    assert compute_structural_similarity(fps_a[0], fps_b[0]) == 1.0

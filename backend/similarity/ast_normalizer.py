@@ -53,14 +53,20 @@ class ASTNormalizer(ast.NodeTransformer):
             self.var_counter += 1
         return self.var_map[original]
 
-    def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.AST:
+    def _normalize_func(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> ast.AST:
         # Strip docstring if present
         if node.body and isinstance(node.body[0], ast.Expr) and isinstance(node.body[0].value, ast.Constant) and isinstance(node.body[0].value.value, str):
             node.body = node.body[1:]
 
-        # Rename arguments
-        for arg in node.args.args:
-            if arg.arg != "self" and arg.arg != "cls":
+        # Rename positional, keyword-only, vararg, and kwarg parameters
+        all_args = list(getattr(node.args, "posonlyargs", [])) + list(node.args.args) + list(node.args.kwonlyargs)
+        if node.args.vararg:
+            all_args.append(node.args.vararg)
+        if node.args.kwarg:
+            all_args.append(node.args.kwarg)
+
+        for arg in all_args:
+            if arg.arg not in ("self", "cls"):
                 arg.arg = self.get_canonical_name(arg.arg)
 
         # Rename function name
@@ -70,17 +76,15 @@ class ASTNormalizer(ast.NodeTransformer):
         self.generic_visit(node)
         return node
 
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.AST:
+        return self._normalize_func(node)
+
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> ast.AST:
-        if node.body and isinstance(node.body[0], ast.Expr) and isinstance(node.body[0].value, ast.Constant) and isinstance(node.body[0].value.value, str):
-            node.body = node.body[1:]
+        return self._normalize_func(node)
 
-        for arg in node.args.args:
-            if arg.arg != "self" and arg.arg != "cls":
-                arg.arg = self.get_canonical_name(arg.arg)
-
-        if not node.name.startswith("__"):
+    def visit_ExceptHandler(self, node: ast.ExceptHandler) -> ast.AST:
+        if node.name:
             node.name = self.get_canonical_name(node.name)
-
         self.generic_visit(node)
         return node
 
