@@ -56,7 +56,12 @@ def validate_and_extract_zip(
     total_uncompressed = 0
     entry_count = 0
 
-    with zipfile.ZipFile(zip_path, "r") as zf:
+    try:
+        zf = zipfile.ZipFile(zip_path, "r")
+    except zipfile.BadZipFile:
+        raise ZipValidationError("Uploaded file is corrupted or invalid zip archive")
+
+    with zf:
         infolist = zf.infolist()
         if len(infolist) > max_file_count:
             raise ZipValidationError(f"Archive contains {len(infolist)} files, exceeding limit of {max_file_count}")
@@ -64,7 +69,12 @@ def validate_and_extract_zip(
         for member in infolist:
             entry_count += 1
             filename = member.filename
-            
+
+            # Reject symlinks stored in archive
+            mode = (member.external_attr >> 16) & 0xFFFF
+            if stat.S_ISLNK(mode):
+                raise ZipValidationError(f"Symlink entries are not allowed in archive: {filename}")
+
             # Check for path traversal attempts
             if filename.startswith("/") or filename.startswith("\\") or ":" in filename:
                 raise ZipValidationError(f"Suspicious path detected in archive: {filename}")
@@ -90,7 +100,7 @@ def validate_and_extract_zip(
         for member in infolist:
             dest_path = (target_dir / member.filename).resolve()
             # Ensure dest_path is strictly inside target_dir
-            if not str(dest_path).startswith(str(target_dir)):
+            if not dest_path.is_relative_to(target_dir):
                 raise ZipValidationError(f"Path traversal escape detected: {member.filename}")
             
             zf.extract(member, target_dir)

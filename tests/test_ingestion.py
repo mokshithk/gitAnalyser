@@ -304,3 +304,19 @@ def test_access_token_scrubbed(db_session, test_user):
         assert "access_token" not in (reloaded.options or {})
     finally:
         fresh_db.close()
+
+def test_zip_symlink_rejection(tmp_path):
+    zip_path = tmp_path / "symlink.zip"
+    info = zipfile.ZipInfo("link.txt")
+    info.create_system = 3  # Unix
+    info.external_attr = 0o120777 << 16  # Symlink mode
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr(info, "/etc/passwd")
+
+    dest_dir = tmp_path / "extracted_sym"
+    with pytest.raises(ZipValidationError, match="Symlink"):
+        validate_and_extract_zip(
+            zip_path=zip_path,
+            target_dir=dest_dir,
+            max_uncompressed_bytes=10 * 1024 * 1024,
+        )
