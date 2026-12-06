@@ -19,6 +19,7 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
         search: search.trim(),
       });
       setAnalyses(data);
+      setError(null);
     } catch (err) {
       setError(err.message || 'Failed to load analyses');
     } finally {
@@ -28,7 +29,6 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
 
   useEffect(() => {
     loadData();
-    // Poll every 5s if any analysis is pending or active
     const interval = setInterval(() => {
       loadData();
     }, 5000);
@@ -68,24 +68,24 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
 
   const getStatusBadge = (status) => {
     const isRunning = ['queued', 'cloning', 'parsing', 'comparing'].includes(status);
+    const color = status === 'done' ? '#4ade80' : status === 'failed' ? '#fca5a5' : '#38bdf8';
     return (
       <span style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: '0.4rem',
+        gap: '0.45rem',
         fontSize: '0.75rem',
         fontFamily: 'var(--font-mono)',
-        color: status === 'done' ? '#4ade80' : status === 'failed' ? '#f87171' : '#38bdf8'
+        fontWeight: 500,
+        color
       }}>
-        {isRunning && (
-          <span style={{
-            width: '6px',
-            height: '6px',
-            borderRadius: '50%',
-            background: '#38bdf8',
-            animation: 'pulse 1.5s infinite'
-          }}></span>
-        )}
+        <span style={{
+          width: '7px',
+          height: '7px',
+          borderRadius: '50%',
+          background: color,
+          animation: isRunning ? 'pulse 1.4s infinite' : 'none'
+        }} />
         {status.toUpperCase()}
       </span>
     );
@@ -104,63 +104,77 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
 
   const hasActiveFilters = Boolean(search || statusFilter || modeFilter || priorityFilter);
 
+  const summaryCards = [
+    { label: 'Total Scans', value: summaryCounts.total, filterKey: '', accent: 'var(--accent-blue)', textColor: 'var(--text-primary)' },
+    { label: 'High Priority', value: summaryCounts.high, filterKey: 'HIGH', accent: 'var(--sev-high)', textColor: '#fca5a5' },
+    { label: 'Clean', value: summaryCounts.clean, filterKey: 'CLEAN', accent: 'var(--accent-green)', textColor: '#86efac' },
+    { label: 'Failed', value: summaryCounts.failed, filterKey: 'NOT ANALYZED', accent: 'var(--text-muted)', textColor: 'var(--text-secondary)' },
+  ];
+
   return (
-    <div className="container" style={{ padding: '2rem 1.5rem' }}>
+    <div className="container page-content">
       {/* Top Banner */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: '#f8fafc', letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
             Analysis Dashboard
           </h1>
-          <p style={{ fontSize: '0.875rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+          <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
             Review triage priorities, commit pacing telemetry, and structural code similarity.
           </p>
         </div>
 
-        <button onClick={onNewAnalysis} className="btn btn-primary">
+        <button onClick={onNewAnalysis} className="btn btn-primary" style={{ padding: '0.6rem 1.2rem' }}>
           + Start New Analysis
         </button>
       </div>
 
+      {error && (
+        <div style={{
+          background: 'rgba(239, 68, 68, 0.1)',
+          border: '1px solid rgba(239, 68, 68, 0.35)',
+          borderRadius: 'var(--radius-sm)',
+          padding: '0.8rem 1rem',
+          color: '#fca5a5',
+          fontSize: '0.82rem',
+          marginBottom: '1.25rem'
+        }}>
+          {error}
+        </div>
+      )}
+
       {/* Summary Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-        <div
-          onClick={() => setPriorityFilter('')}
-          className="card"
-          style={{ padding: '0.9rem 1.1rem', background: '#1e293b', cursor: 'pointer', borderColor: !priorityFilter ? '#38bdf8' : undefined }}
-        >
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Total Scans</div>
-          <div className="font-mono" style={{ fontSize: '1.4rem', fontWeight: 700, color: '#f8fafc', marginTop: '0.2rem' }}>{summaryCounts.total}</div>
-        </div>
-        <div
-          onClick={() => setPriorityFilter(priorityFilter === 'HIGH' ? '' : 'HIGH')}
-          className="card"
-          style={{ padding: '0.9rem 1.1rem', background: '#1e293b', cursor: 'pointer', borderColor: priorityFilter === 'HIGH' ? '#f87171' : undefined }}
-        >
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>High Priority</div>
-          <div className="font-mono" style={{ fontSize: '1.4rem', fontWeight: 700, color: '#f87171', marginTop: '0.2rem' }}>{summaryCounts.high}</div>
-        </div>
-        <div
-          onClick={() => setPriorityFilter(priorityFilter === 'CLEAN' ? '' : 'CLEAN')}
-          className="card"
-          style={{ padding: '0.9rem 1.1rem', background: '#1e293b', cursor: 'pointer', borderColor: priorityFilter === 'CLEAN' ? '#4ade80' : undefined }}
-        >
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Clean</div>
-          <div className="font-mono" style={{ fontSize: '1.4rem', fontWeight: 700, color: '#4ade80', marginTop: '0.2rem' }}>{summaryCounts.clean}</div>
-        </div>
-        <div
-          onClick={() => setPriorityFilter(priorityFilter === 'NOT ANALYZED' ? '' : 'NOT ANALYZED')}
-          className="card"
-          style={{ padding: '0.9rem 1.1rem', background: '#1e293b', cursor: 'pointer', borderColor: priorityFilter === 'NOT ANALYZED' ? '#94a3b8' : undefined }}
-        >
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Failed</div>
-          <div className="font-mono" style={{ fontSize: '1.4rem', fontWeight: 700, color: '#94a3b8', marginTop: '0.2rem' }}>{summaryCounts.failed}</div>
-        </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+        {summaryCards.map((sc) => {
+          const isActive = sc.filterKey === '' ? priorityFilter === '' : priorityFilter === sc.filterKey;
+          return (
+            <div
+              key={sc.label}
+              onClick={() => {
+                if (sc.filterKey === '') setPriorityFilter('');
+                else setPriorityFilter(priorityFilter === sc.filterKey ? '' : sc.filterKey);
+              }}
+              className="card-interactive"
+              style={{
+                borderTop: `2px solid ${sc.accent}`,
+                borderColor: isActive && sc.filterKey !== '' ? sc.accent : undefined,
+                boxShadow: isActive ? `0 0 0 1px ${sc.accent}40, var(--shadow-card)` : undefined,
+              }}
+            >
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                {sc.label}
+              </div>
+              <div className="font-mono" style={{ fontSize: '1.65rem', fontWeight: 700, color: sc.textColor, marginTop: '0.3rem', lineHeight: 1.1 }}>
+                {sc.value}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Filter Bar */}
-      <div className="card" style={{ marginBottom: '1.5rem', padding: '1rem', background: '#1e293b' }}>
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="card" style={{ marginBottom: '1.5rem', padding: '0.9rem 1rem' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ flex: 1, minWidth: '220px' }}>
             <input
               type="text"
@@ -186,7 +200,7 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
             </select>
           </div>
 
-          <div style={{ minWidth: '150px' }}>
+          <div style={{ minWidth: '145px' }}>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -201,7 +215,7 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
             </select>
           </div>
 
-          <div style={{ minWidth: '150px' }}>
+          <div style={{ minWidth: '155px' }}>
             <select
               value={modeFilter}
               onChange={(e) => setModeFilter(e.target.value)}
@@ -222,7 +236,7 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
                 setModeFilter('');
               }}
               className="btn btn-secondary"
-              style={{ fontSize: '0.8rem' }}
+              style={{ fontSize: '0.8rem', padding: '0.55rem 0.9rem' }}
             >
               Reset
             </button>
@@ -232,15 +246,16 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
 
       {/* Analyses Table */}
       {loading && analyses.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
-          Loading analyses...
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem', padding: '3.5rem', color: 'var(--text-secondary)' }}>
+          <div className="spinner" />
+          <span style={{ fontSize: '0.875rem' }}>Loading analyses...</span>
         </div>
       ) : visibleAnalyses.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
-          <div style={{ fontSize: '1.1rem', fontWeight: 600, color: '#e2e8f0', marginBottom: '0.5rem' }}>
+        <div className="card" style={{ textAlign: 'center', padding: '3.5rem 2rem' }}>
+          <div style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.45rem' }}>
             {hasActiveFilters ? 'No analyses match current filters' : 'No analyses submitted yet'}
           </div>
-          <p style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: '1.25rem' }}>
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1.35rem', maxWidth: '460px', marginInline: 'auto' }}>
             {hasActiveFilters
               ? 'Try clearing or adjusting your filter criteria.'
               : 'Submit a public or private Git URL or upload a zip archive to triage code provenance.'}
@@ -254,15 +269,15 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
       ) : (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+            <table className="data-table">
               <thead>
-                <tr style={{ background: '#0b1120', borderBottom: '1px solid #334155', color: '#94a3b8' }}>
-                  <th style={{ padding: '0.875rem 1.25rem' }}>Source / Repository</th>
-                  <th style={{ padding: '0.875rem 1rem' }}>Type & Mode</th>
-                  <th style={{ padding: '0.875rem 1rem' }}>Review Priority</th>
-                  <th style={{ padding: '0.875rem 1rem' }}>Status</th>
-                  <th style={{ padding: '0.875rem 1rem' }}>Date</th>
-                  <th style={{ padding: '0.875rem 1.25rem', textAlign: 'right' }}>Action</th>
+                <tr>
+                  <th style={{ padding: '0.85rem 1.25rem' }}>Source / Repository</th>
+                  <th style={{ padding: '0.85rem 1rem' }}>Type & Mode</th>
+                  <th style={{ padding: '0.85rem 1rem' }}>Review Priority</th>
+                  <th style={{ padding: '0.85rem 1rem' }}>Status</th>
+                  <th style={{ padding: '0.85rem 1rem' }}>Date</th>
+                  <th style={{ padding: '0.85rem 1.25rem', textAlign: 'right' }}>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -270,49 +285,43 @@ export default function DashboardPage({ onSelectAnalysis, onNewAnalysis }) {
                   <tr
                     key={a.id}
                     onClick={() => onSelectAnalysis(a.id)}
-                    style={{
-                      borderBottom: '1px solid #1e293b',
-                      cursor: 'pointer',
-                      transition: 'background 120ms ease'
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#1a2234')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                    className="clickable-row"
                   >
-                    <td style={{ padding: '1rem 1.25rem', maxWidth: '300px' }}>
-                      <div style={{ fontWeight: 600, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <td style={{ padding: '0.95rem 1.25rem', maxWidth: '320px' }}>
+                      <div style={{ fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {a.source}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', fontFamily: 'var(--font-mono)' }}>
-                        Analysis #{a.id}
+                      <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginTop: '0.15rem' }}>
+                        ID #{a.id}
                       </div>
                     </td>
 
-                    <td style={{ padding: '1rem' }}>
-                      <div style={{ textTransform: 'uppercase', fontSize: '0.75rem', color: '#cbd5e1', fontWeight: 600 }}>
-                        {a.input_type}
+                    <td style={{ padding: '0.95rem 1rem' }}>
+                      <div style={{ textTransform: 'uppercase', fontSize: '0.72rem', color: 'var(--text-primary)', fontWeight: 600, letterSpacing: '0.03em' }}>
+                        {a.input_type === 'git_url' ? 'Git URL' : 'Zip Archive'}
                       </div>
-                      <div style={{ fontSize: '0.7rem', color: a.status === 'failed' ? '#64748b' : a.mode === 'full' ? '#38bdf8' : '#f59e0b' }}>
+                      <div style={{ fontSize: '0.72rem', color: a.status === 'failed' ? 'var(--text-muted)' : a.mode === 'full' ? 'var(--accent-blue)' : 'var(--sev-medium)', marginTop: '0.1rem' }}>
                         {a.status === 'failed' ? 'Failed Ingestion' : (a.mode === 'full' ? 'Full History' : 'Similarity Only')}
                       </div>
                     </td>
 
-                    <td style={{ padding: '1rem' }}>
+                    <td style={{ padding: '0.95rem 1rem' }}>
                       {getPriorityBadge(a)}
                     </td>
 
-                    <td style={{ padding: '1rem' }}>
+                    <td style={{ padding: '0.95rem 1rem' }}>
                       {getStatusBadge(a.status)}
                     </td>
 
-                    <td style={{ padding: '1rem', color: '#94a3b8', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '0.95rem 1rem', color: 'var(--text-secondary)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
                       {new Date(a.created_at).toLocaleDateString()}
                     </td>
 
-                    <td style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>
+                    <td style={{ padding: '0.95rem 1.25rem', textAlign: 'right' }}>
                       <button
                         onClick={(e) => handleDelete(e, a.id)}
-                        className="btn btn-secondary"
-                        style={{ padding: '0.3rem 0.6rem', fontSize: '0.75rem', color: '#f87171' }}
+                        className="btn btn-danger"
+                        style={{ padding: '0.32rem 0.65rem', fontSize: '0.74rem' }}
                         title="Delete analysis"
                       >
                         Delete
