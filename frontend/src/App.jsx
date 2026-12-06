@@ -49,8 +49,9 @@ export default function App() {
 
   if (checkingAuth) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0f172a', color: '#94a3b8' }}>
-        Initialising CodeProvenance...
+      <div className="app-shell" style={{ alignItems: 'center', justifyContent: 'center', gap: '0.85rem', color: 'var(--text-secondary)' }}>
+        <div className="spinner" />
+        <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>Initialising CodeProvenance...</span>
       </div>
     );
   }
@@ -60,7 +61,7 @@ export default function App() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', flexDirection: 'column' }}>
+    <div className="app-shell">
       <Navbar
         user={currentUser}
         currentPage={currentPage}
