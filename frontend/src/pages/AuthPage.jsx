@@ -30,95 +30,120 @@ export default function AuthPage({ onAuthSuccess }) {
 
   return (
     <div style={{
-      minHeight: '85vh',
+      minHeight: '100vh',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      padding: '1.5rem'
+      padding: '2rem 1.25rem'
     }}>
-      <div className="card" style={{ width: '100%', maxWidth: '420px', background: '#1e293b' }}>
-        {/* Header */}
-        <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
-          <div style={{
-            width: '42px',
-            height: '42px',
-            borderRadius: '8px',
-            background: 'linear-gradient(135deg, #22c55e 0%, #0284c7 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto 0.75rem auto',
-            fontWeight: 'bold',
-            fontSize: '1.25rem',
-            color: '#0f172a'
-          }}>
-            CP
-          </div>
-          <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#f8fafc', letterSpacing: '-0.02em' }}>
-            {isRegister ? 'Create Account' : 'Welcome to CodeProvenance'}
-          </h2>
-          <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '0.25rem' }}>
-            Evidence-based code provenance & AST similarity triage
-          </p>
-        </div>
+      <div style={{ width: '100%', maxWidth: '430px', animation: 'fadeIn 220ms ease-out' }}>
+        <div className="card" style={{
+          padding: '2rem',
+          boxShadow: 'var(--shadow-elevated)',
+          borderColor: 'var(--border-strong)'
+        }}>
+          {/* Header */}
+          <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
+            <div style={{
+              width: '48px',
+              height: '48px',
+              borderRadius: '12px',
+              background: 'linear-gradient(135deg, #22c55e 0%, #0ea5e9 100%)',
+              boxShadow: '0 6px 20px rgba(34, 197, 94, 0.25)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 0.9rem auto',
+              fontWeight: 700,
+              fontSize: '1.25rem',
+              color: '#052e16',
+              letterSpacing: '-0.03em'
+            }}>
+              CP
+            </div>
+            <h2 style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.025em' }}>
+              {isRegister ? 'Create Account' : 'Welcome to CodeProvenance'}
+            </h2>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
+              Evidence-based code provenance & AST similarity triage
+            </p>
 
-        {error && (
-          <div style={{
-            background: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
-            borderRadius: '0.375rem',
-            padding: '0.75rem',
-            color: '#f87171',
-            fontSize: '0.8rem',
-            marginBottom: '1rem'
-          }}>
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label">Email Address</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="form-input"
-              placeholder="e.g. instructor@university.edu"
-            />
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.45rem', flexWrap: 'wrap', marginTop: '0.9rem' }}>
+              {['Git Pacing', 'AST Similarity', 'PDF Triage'].map((tag) => (
+                <span key={tag} style={{
+                  fontSize: '0.68rem',
+                  fontFamily: 'var(--font-mono)',
+                  color: 'var(--text-secondary)',
+                  background: 'var(--bg-inset)',
+                  border: '1px solid var(--border-color)',
+                  padding: '0.18rem 0.5rem',
+                  borderRadius: '9999px'
+                }}>
+                  {tag}
+                </span>
+              ))}
+            </div>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Password</label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="form-input"
-              placeholder="Min 6 characters"
-            />
+          {error && (
+            <div style={{
+              background: 'rgba(239, 68, 68, 0.1)',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '0.75rem 0.9rem',
+              color: '#fca5a5',
+              fontSize: '0.8rem',
+              marginBottom: '1.1rem'
+            }}>
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit}>
+            <div className="form-group">
+              <label className="form-label">Email Address</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="form-input"
+                placeholder="e.g. instructor@university.edu"
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Password</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="form-input"
+                placeholder="Min 6 characters"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn btn-primary"
+              style={{ width: '100%', padding: '0.7rem', marginTop: '0.4rem', fontSize: '0.9rem' }}
+            >
+              {loading ? 'Authenticating...' : isRegister ? 'Register Account' : 'Sign In'}
+            </button>
+          </form>
+
+          <div style={{ textAlign: 'center', marginTop: '1.5rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
+            <button
+              type="button"
+              onClick={() => { setIsRegister(!isRegister); setError(null); }}
+              style={{ background: 'none', border: 'none', color: 'var(--accent-blue)', fontSize: '0.82rem', fontWeight: 500 }}
+            >
+              {isRegister ? 'Already have an account? Sign in' : "Don't have an account? Register here"}
+            </button>
           </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn btn-primary"
-            style={{ width: '100%', padding: '0.75rem', marginTop: '0.5rem' }}
-          >
-            {loading ? 'Authenticating...' : isRegister ? 'Register Account' : 'Sign In'}
-          </button>
-        </form>
-
-        <div style={{ textAlign: 'center', marginTop: '1.5rem', borderTop: '1px solid #334155', paddingTop: '1rem' }}>
-          <button
-            onClick={() => { setIsRegister(!isRegister); setError(null); }}
-            style={{ background: 'none', border: 'none', color: '#38bdf8', fontSize: '0.8rem' }}
-          >
-            {isRegister ? 'Already have an account? Sign in' : "Don't have an account? Register here"}
-          </button>
         </div>
       </div>
     </div>
