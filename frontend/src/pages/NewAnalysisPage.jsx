@@ -95,15 +95,15 @@ export default function NewAnalysisPage({ onAnalysisCreated, onCancel }) {
   };
 
   return (
-    <div className="container" style={{ maxWidth: '780px', padding: '2rem 1.5rem' }}>
+    <div className="container page-content" style={{ maxWidth: '800px' }}>
       <div style={{ marginBottom: '1.5rem' }}>
-        <button onClick={onCancel} className="btn btn-secondary" style={{ marginBottom: '1rem', padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}>
+        <button onClick={onCancel} className="btn btn-secondary" style={{ marginBottom: '1rem', padding: '0.4rem 0.85rem', fontSize: '0.8rem' }}>
           &larr; Back to Dashboard
         </button>
-        <h1 style={{ fontSize: '1.6rem', fontWeight: 700, color: '#f8fafc', letterSpacing: '-0.02em' }}>
+        <h1 style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.025em' }}>
           Submit Repository for Triage Analysis
         </h1>
-        <p style={{ fontSize: '0.875rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+        <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
           Choose Git URL, Zip archive, or Batch mode to inspect commit history and AST similarity.
         </p>
       </div>
@@ -111,58 +111,43 @@ export default function NewAnalysisPage({ onAnalysisCreated, onCancel }) {
       {error && (
         <div style={{
           background: 'rgba(239, 68, 68, 0.1)',
-          border: '1px solid rgba(239, 68, 68, 0.3)',
-          borderRadius: '0.375rem',
-          padding: '0.875rem',
-          color: '#f87171',
-          fontSize: '0.85rem',
-          marginBottom: '1.5rem'
+          border: '1px solid rgba(239, 68, 68, 0.35)',
+          borderRadius: 'var(--radius-sm)',
+          padding: '0.85rem 1rem',
+          color: '#fca5a5',
+          fontSize: '0.84rem',
+          marginBottom: '1.35rem'
         }}>
           {error}
         </div>
       )}
 
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', borderBottom: '1px solid #334155', paddingBottom: '0.5rem' }}>
+      {/* Segmented Mode Tabs */}
+      <div className="tab-bar" style={{ marginBottom: '1.35rem', width: 'fit-content', maxWidth: '100%' }}>
         <button
           onClick={() => { setActiveTab('url'); setError(null); }}
-          className="btn btn-secondary"
-          style={{
-            background: activeTab === 'url' ? '#1e293b' : 'transparent',
-            borderColor: activeTab === 'url' ? '#0284c7' : 'transparent',
-            color: activeTab === 'url' ? '#f8fafc' : '#94a3b8'
-          }}
+          className={`tab-btn ${activeTab === 'url' ? 'active' : ''}`}
         >
           Git Repository URL
         </button>
 
         <button
           onClick={() => { setActiveTab('zip'); setError(null); }}
-          className="btn btn-secondary"
-          style={{
-            background: activeTab === 'zip' ? '#1e293b' : 'transparent',
-            borderColor: activeTab === 'zip' ? '#0284c7' : 'transparent',
-            color: activeTab === 'zip' ? '#f8fafc' : '#94a3b8'
-          }}
+          className={`tab-btn ${activeTab === 'zip' ? 'active' : ''}`}
         >
           Zip Archive Upload
         </button>
 
         <button
           onClick={() => { setActiveTab('batch'); setError(null); }}
-          className="btn btn-secondary"
-          style={{
-            background: activeTab === 'batch' ? '#1e293b' : 'transparent',
-            borderColor: activeTab === 'batch' ? '#0284c7' : 'transparent',
-            color: activeTab === 'batch' ? '#f8fafc' : '#94a3b8'
-          }}
+          className={`tab-btn ${activeTab === 'batch' ? 'active' : ''}`}
         >
           Batch Submissions
         </button>
       </div>
 
       {/* Form Content */}
-      <div className="card">
+      <div className="card" style={{ padding: '1.75rem' }}>
         {activeTab === 'url' && (
           <form onSubmit={handleSubmitUrl}>
             <div className="form-group">
@@ -175,39 +160,45 @@ export default function NewAnalysisPage({ onAnalysisCreated, onCancel }) {
                 className="form-input"
                 placeholder="https://github.com/username/project.git"
               />
-              <span style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem', display: 'block' }}>
-                Full commit history will be cloned using Git CLI (avoiding GitHub API limits).
+              <span className="form-hint">
+                Full commit history is cloned using Git CLI without hitting GitHub API rate limits.
               </span>
             </div>
 
-            <div className="form-group">
-              <label className="form-label">Personal Access Token (Optional)</label>
-              <input
-                type="password"
-                value={accessToken}
-                onChange={(e) => setAccessToken(e.target.value)}
-                className="form-input"
-                placeholder="Single-use token for private repos (never stored in DB)"
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Starter / Template Repo to Exclude (Optional)</label>
-              <input
-                type="url"
-                value={starterRepoUrl}
-                onChange={(e) => setStarterRepoUrl(e.target.value)}
-                className="form-input"
-                placeholder="https://github.com/course/hw1-starter.git"
-              />
-              <span style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem', display: 'block' }}>
-                Any function matching this starter repo will be omitted from similarity flags.
-              </span>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
               <div className="form-group">
-                <label className="form-label">Start Date Filter (Optional)</label>
+                <label className="form-label">Personal Access Token (Optional)</label>
+                <input
+                  type="password"
+                  value={accessToken}
+                  onChange={(e) => setAccessToken(e.target.value)}
+                  className="form-input"
+                  placeholder="For private repos (cleared after clone)"
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Starter / Template Repo (Optional)</label>
+                <input
+                  type="url"
+                  value={starterRepoUrl}
+                  onChange={(e) => setStarterRepoUrl(e.target.value)}
+                  className="form-input"
+                  placeholder="https://github.com/course/hw1-starter.git"
+                />
+              </div>
+            </div>
+
+            <div style={{
+              borderTop: '1px solid var(--border-color)',
+              paddingTop: '1.15rem',
+              marginTop: '0.25rem',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+              gap: '1rem'
+            }}>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Start Date Filter</label>
                 <input
                   type="date"
                   value={startDate}
@@ -216,8 +207,8 @@ export default function NewAnalysisPage({ onAnalysisCreated, onCancel }) {
                 />
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Deadline / End Date Filter (Optional)</label>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Deadline / End Date</label>
                 <input
                   type="date"
                   value={endDate}
@@ -225,29 +216,30 @@ export default function NewAnalysisPage({ onAnalysisCreated, onCancel }) {
                   className="form-input"
                 />
               </div>
+
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Clone Timeout (10–600s)</label>
+                <input
+                  type="number"
+                  min="10"
+                  max="600"
+                  value={cloneTimeout}
+                  onChange={(e) => setCloneTimeout(e.target.value)}
+                  className="form-input"
+                  placeholder="60"
+                />
+              </div>
             </div>
 
-            <div className="form-group">
-              <label className="form-label">Clone Timeout in Seconds (Optional, 10 – 600s)</label>
-              <input
-                type="number"
-                min="10"
-                max="600"
-                value={cloneTimeout}
-                onChange={(e) => setCloneTimeout(e.target.value)}
-                className="form-input"
-                placeholder="60"
-              />
-              <span style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem', display: 'block' }}>
-                Default is 60s. For large repositories (&gt;20 MB) or slower connections, increase this (e.g. 180s – 300s).
-              </span>
-            </div>
+            <span className="form-hint" style={{ marginBottom: '1rem' }}>
+              Increase timeout (e.g. 180–300s) for large repositories (&gt;20 MB) or slower networks.
+            </span>
 
             <button
               type="submit"
               disabled={loading}
               className="btn btn-primary"
-              style={{ width: '100%', padding: '0.75rem', marginTop: '1rem' }}
+              style={{ width: '100%', padding: '0.72rem', marginTop: '0.5rem', fontSize: '0.9rem' }}
             >
               {loading ? 'Submitting & Queueing Clone...' : 'Analyze Git Repository'}
             </button>
@@ -258,17 +250,22 @@ export default function NewAnalysisPage({ onAnalysisCreated, onCancel }) {
           <form onSubmit={handleSubmitZip}>
             <div className="form-group">
               <label className="form-label">Select .zip Archive *</label>
-              <input
-                type="file"
-                required
-                accept=".zip"
-                onChange={(e) => setZipFile(e.target.files[0] || null)}
-                className="form-input"
-                style={{ padding: '0.5rem' }}
-              />
-              <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.4rem', display: 'block' }}>
-                <strong>Note:</strong> If the zip includes a <code>.git</code> folder, full commit history will be analyzed. 
-                If no <code>.git</code> folder exists, it runs in similarity-only mode.
+              <div style={{
+                background: 'var(--bg-inset)',
+                border: '1px dashed var(--border-strong)',
+                borderRadius: 'var(--radius-md)',
+                padding: '1.1rem'
+              }}>
+                <input
+                  type="file"
+                  required
+                  accept=".zip"
+                  onChange={(e) => setZipFile(e.target.files[0] || null)}
+                  style={{ width: '100%', color: 'var(--text-primary)', fontSize: '0.84rem' }}
+                />
+              </div>
+              <span className="form-hint">
+                <strong>Note:</strong> Including the hidden <code>.git</code> folder enables Full History mode; otherwise it runs in similarity-only mode.
               </span>
             </div>
 
@@ -287,7 +284,7 @@ export default function NewAnalysisPage({ onAnalysisCreated, onCancel }) {
               type="submit"
               disabled={loading}
               className="btn btn-primary"
-              style={{ width: '100%', padding: '0.75rem', marginTop: '1rem' }}
+              style={{ width: '100%', padding: '0.72rem', marginTop: '0.5rem', fontSize: '0.9rem' }}
             >
               {loading ? 'Uploading & Extracting...' : 'Upload & Analyze Archive'}
             </button>
@@ -307,13 +304,13 @@ export default function NewAnalysisPage({ onAnalysisCreated, onCancel }) {
                 placeholder={"https://github.com/student1/project.git\nhttps://github.com/student2/project.git\nhttps://github.com/student3/project.git"}
                 style={{ resize: 'vertical' }}
               />
-              <span style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem', display: 'block' }}>
-                Batch mode analyzes each repository and generates an all-pairs pairwise similarity matrix.
+              <span className="form-hint">
+                Analyzes each repository and computes all-pairs structural similarity matches.
               </span>
             </div>
 
             <div className="form-group">
-              <label className="form-label">Clone Timeout in Seconds (Optional, 10 – 600s)</label>
+              <label className="form-label">Clone Timeout in Seconds (Optional, 10–600s)</label>
               <input
                 type="number"
                 min="10"
@@ -323,16 +320,14 @@ export default function NewAnalysisPage({ onAnalysisCreated, onCancel }) {
                 className="form-input"
                 placeholder="60"
               />
-              <span style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem', display: 'block' }}>
-                Default is 60s per repository.
-              </span>
+              <span className="form-hint">Default is 60s per repository.</span>
             </div>
 
             <button
               type="submit"
               disabled={loading}
               className="btn btn-primary"
-              style={{ width: '100%', padding: '0.75rem', marginTop: '1rem' }}
+              style={{ width: '100%', padding: '0.72rem', marginTop: '0.5rem', fontSize: '0.9rem' }}
             >
               {loading ? 'Queueing Batch Analyses...' : 'Start Batch Analysis'}
             </button>
