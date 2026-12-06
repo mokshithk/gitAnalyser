@@ -92,17 +92,17 @@ export default function FlagsList({ flags, onUpdateFlag }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       {/* Filter and Export Bar */}
-      <div className="card" style={{ padding: '0.75rem 1rem', background: '#0e1726', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+      <div className="card" style={{ padding: '0.75rem 1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
           <button
             onClick={() => setFilter('ALL')}
             className="btn btn-secondary"
             style={{
-              padding: '0.25rem 0.6rem',
+              padding: '0.32rem 0.7rem',
               fontSize: '0.75rem',
-              background: filter === 'ALL' ? '#1e293b' : 'transparent',
-              borderColor: filter === 'ALL' ? '#0284c7' : '#334155',
-              color: filter === 'ALL' ? '#f8fafc' : '#94a3b8'
+              background: filter === 'ALL' ? 'var(--bg-hover)' : 'transparent',
+              borderColor: filter === 'ALL' ? 'var(--accent-blue)' : 'var(--border-color)',
+              color: filter === 'ALL' ? 'var(--text-primary)' : 'var(--text-secondary)'
             }}
           >
             All Flags ({flags.length})
@@ -111,11 +111,11 @@ export default function FlagsList({ flags, onUpdateFlag }) {
             onClick={() => setFilter('OPEN')}
             className="btn btn-secondary"
             style={{
-              padding: '0.25rem 0.6rem',
+              padding: '0.32rem 0.7rem',
               fontSize: '0.75rem',
-              background: filter === 'OPEN' ? '#1e293b' : 'transparent',
-              borderColor: filter === 'OPEN' ? '#f87171' : '#334155',
-              color: filter === 'OPEN' ? '#f87171' : '#94a3b8'
+              background: filter === 'OPEN' ? 'var(--bg-hover)' : 'transparent',
+              borderColor: filter === 'OPEN' ? 'var(--sev-high)' : 'var(--border-color)',
+              color: filter === 'OPEN' ? '#fca5a5' : 'var(--text-secondary)'
             }}
           >
             Needs Review ({openCount})
@@ -124,11 +124,11 @@ export default function FlagsList({ flags, onUpdateFlag }) {
             onClick={() => setFilter('HIGH')}
             className="btn btn-secondary"
             style={{
-              padding: '0.25rem 0.6rem',
+              padding: '0.32rem 0.7rem',
               fontSize: '0.75rem',
-              background: filter === 'HIGH' ? '#1e293b' : 'transparent',
-              borderColor: filter === 'HIGH' ? '#ef4444' : '#334155',
-              color: filter === 'HIGH' ? '#ef4444' : '#94a3b8'
+              background: filter === 'HIGH' ? 'var(--bg-hover)' : 'transparent',
+              borderColor: filter === 'HIGH' ? 'var(--sev-high)' : 'var(--border-color)',
+              color: filter === 'HIGH' ? '#fca5a5' : 'var(--text-secondary)'
             }}
           >
             High Severity ({highCount})
@@ -137,11 +137,11 @@ export default function FlagsList({ flags, onUpdateFlag }) {
             onClick={() => setFilter('MEDIUM')}
             className="btn btn-secondary"
             style={{
-              padding: '0.25rem 0.6rem',
+              padding: '0.32rem 0.7rem',
               fontSize: '0.75rem',
-              background: filter === 'MEDIUM' ? '#1e293b' : 'transparent',
-              borderColor: filter === 'MEDIUM' ? '#f59e0b' : '#334155',
-              color: filter === 'MEDIUM' ? '#f59e0b' : '#94a3b8'
+              background: filter === 'MEDIUM' ? 'var(--bg-hover)' : 'transparent',
+              borderColor: filter === 'MEDIUM' ? 'var(--sev-medium)' : 'var(--border-color)',
+              color: filter === 'MEDIUM' ? '#fcd34d' : 'var(--text-secondary)'
             }}
           >
             Medium ({medCount})
@@ -151,14 +151,14 @@ export default function FlagsList({ flags, onUpdateFlag }) {
         <button
           onClick={handleExportMarkdown}
           className="btn btn-secondary"
-          style={{ padding: '0.3rem 0.75rem', fontSize: '0.75rem', borderColor: '#38bdf8', color: '#38bdf8' }}
+          style={{ padding: '0.35rem 0.8rem', fontSize: '0.75rem', borderColor: 'rgba(56, 189, 248, 0.4)', color: 'var(--accent-blue)' }}
         >
-          &darr; Export Questions (.md)
+          Export Questions (.md)
         </button>
       </div>
 
       {filteredFlags.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '1.5rem', color: '#94a3b8', fontSize: '0.85rem' }}>
+        <div className="card" style={{ textAlign: 'center', padding: '1.75rem', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
           No flags match the selected filter.
         </div>
       ) : (
@@ -168,41 +168,42 @@ export default function FlagsList({ flags, onUpdateFlag }) {
         const isHigh = flag.severity === 'high';
         const isMed = flag.severity === 'medium';
         const badgeClass = isHigh ? 'badge-high' : isMed ? 'badge-medium' : 'badge-low';
+        const stripeColor = isHigh ? 'var(--sev-high)' : isMed ? 'var(--sev-medium)' : 'var(--sev-low)';
 
         return (
-          <div 
-            key={flag.id} 
+          <div
+            key={flag.id}
             className="card"
             style={{
-              borderColor: isHigh ? 'rgba(239, 68, 68, 0.4)' : isMed ? 'rgba(245, 158, 11, 0.3)' : '#334155',
-              background: '#0e1726'
+              borderLeft: `3px solid ${stripeColor}`,
+              borderColor: isHigh ? 'rgba(239, 68, 68, 0.35)' : isMed ? 'rgba(245, 158, 11, 0.3)' : 'var(--border-color)',
+              borderLeftColor: stripeColor
             }}
           >
             {/* Header */}
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', flexWrap: 'wrap' }}>
                 <span className={`badge ${badgeClass}`}>
                   {flag.severity}
                 </span>
-                <span style={{ fontWeight: 600, fontSize: '0.95rem', color: '#f8fafc' }}>
+                <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
                   {flag.title}
                 </span>
               </div>
 
               {/* Status Selector */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Review:</span>
+                <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Review:</span>
                 <select
                   value={flag.review_status}
                   onChange={(e) => handleStatusChange(flag.id, e.target.value)}
+                  className="form-input"
                   style={{
-                    background: '#1e293b',
-                    color: flag.review_status === 'reviewed' ? '#4ade80' : flag.review_status === 'dismissed' ? '#94a3b8' : '#f87171',
-                    border: '1px solid #334155',
-                    borderRadius: '4px',
-                    padding: '0.2rem 0.5rem',
-                    fontSize: '0.75rem',
-                    fontWeight: 600
+                    width: 'auto',
+                    padding: '0.25rem 0.55rem',
+                    fontSize: '0.74rem',
+                    fontWeight: 600,
+                    color: flag.review_status === 'reviewed' ? '#4ade80' : flag.review_status === 'dismissed' ? 'var(--text-secondary)' : '#fca5a5',
                   }}
                 >
                   <option value="open">OPEN (Needs Review)</option>
@@ -213,60 +214,60 @@ export default function FlagsList({ flags, onUpdateFlag }) {
             </div>
 
             {/* Evidence Body */}
-            <div style={{ marginTop: '0.75rem', fontSize: '0.825rem', color: '#cbd5e1', lineHeight: 1.5 }}>
-              {ev.description && <p style={{ marginBottom: '0.4rem' }}>{ev.description}</p>}
+            <div style={{ marginTop: '0.8rem', fontSize: '0.83rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+              {ev.description && <p style={{ marginBottom: '0.45rem', color: 'var(--text-primary)' }}>{ev.description}</p>}
               {ev.commits && ev.commits.length > 0 && (
-                <div style={{ marginTop: '0.5rem', marginBottom: '0.6rem', background: '#0b1120', padding: '0.6rem', borderRadius: '4px', border: '1px solid #1e293b' }}>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#94a3b8', marginBottom: '0.4rem' }}>
+                <div style={{ marginTop: '0.55rem', marginBottom: '0.65rem', background: 'var(--bg-inset)', padding: '0.7rem 0.85rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)' }}>
+                  <div style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>
                     Burst Commits in Window ({ev.commits.length}):
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                     {ev.commits.map((c, i) => (
-                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontFamily: 'var(--font-mono)' }}>
-                        <span style={{ color: '#38bdf8' }}>{c.sha}</span>
+                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.75rem', fontFamily: 'var(--font-mono)' }}>
+                        <span style={{ color: 'var(--accent-blue)' }}>{c.sha}</span>
                         <span style={{ color: '#4ade80' }}>+{c.lines} lines</span>
-                        <span style={{ color: '#94a3b8' }}>within {c.seconds}s</span>
-                        {c.share_percentage ? <span style={{ color: '#f59e0b' }}>({c.share_percentage}% of final)</span> : null}
+                        <span style={{ color: 'var(--text-secondary)' }}>within {c.seconds}s</span>
+                        {c.share_percentage ? <span style={{ color: '#fcd34d' }}>({c.share_percentage}% of final)</span> : null}
                       </div>
                     ))}
                   </div>
                 </div>
               )}
               {ev.corroborating_signals && ev.corroborating_signals.length > 0 && (
-                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                  <span style={{ color: '#94a3b8' }}>Corroborated by:</span>
-                  <span style={{ color: '#ef4444', fontWeight: 600 }}>{ev.corroborating_signals.join(', ')}</span>
+                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>Corroborated by:</span>
+                  <span style={{ color: '#fca5a5', fontWeight: 600 }}>{ev.corroborating_signals.join(', ')}</span>
                 </div>
               )}
               {ev.sha && (
                 <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                  <span style={{ color: '#94a3b8' }}>Commit SHA:</span>
-                  <span className="font-mono" style={{ color: '#38bdf8' }}>{ev.sha}</span>
+                  <span style={{ color: 'var(--text-muted)' }}>Commit SHA:</span>
+                  <span className="font-mono" style={{ color: 'var(--accent-blue)' }}>{ev.sha}</span>
                 </div>
               )}
               {ev.share_percentage && (
                 <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                  <span style={{ color: '#94a3b8' }}>Codebase Fraction:</span>
-                  <span style={{ color: '#f59e0b', fontWeight: 600 }}>{ev.share_percentage}% of total code</span>
+                  <span style={{ color: 'var(--text-muted)' }}>Codebase Fraction:</span>
+                  <span style={{ color: '#fcd34d', fontWeight: 600 }}>{ev.share_percentage}% of total code</span>
                 </div>
               )}
               {ev.target_ref && (
-                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                  <span style={{ color: '#94a3b8' }}>Matched Target:</span>
-                  <span className="font-mono" style={{ color: '#38bdf8' }}>{ev.target_ref}</span>
+                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>Matched Target:</span>
+                  <span className="font-mono" style={{ color: 'var(--accent-blue)' }}>{ev.target_ref}</span>
                 </div>
               )}
             </div>
 
             {/* Suggested Interview Questions */}
             {questions.length > 0 && (
-              <div style={{ marginTop: '0.75rem', background: '#0b1120', padding: '0.75rem', borderRadius: '0.375rem', border: '1px solid #1e293b' }}>
-                <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#38bdf8', marginBottom: '0.4rem' }}>
+              <div style={{ marginTop: '0.85rem', background: 'var(--bg-inset)', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)' }}>
+                <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--accent-blue)', marginBottom: '0.4rem' }}>
                   Suggested Follow-up Questions for Viva / Review:
                 </div>
                 <ul style={{ paddingLeft: '1.2rem', margin: 0 }}>
                   {questions.map((q, qIdx) => (
-                    <li key={qIdx} style={{ fontSize: '0.8rem', color: '#e2e8f0', marginBottom: '0.25rem' }}>
+                    <li key={qIdx} style={{ fontSize: '0.8rem', color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
                       {q}
                     </li>
                   ))}
@@ -275,20 +276,20 @@ export default function FlagsList({ flags, onUpdateFlag }) {
             )}
 
             {/* Reviewer Note */}
-            <div style={{ marginTop: '0.75rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <div style={{ marginTop: '0.85rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
               <input
                 type="text"
                 placeholder={flag.note ? `Note: ${flag.note}` : "Add an instructor/reviewer note..."}
                 defaultValue={flag.note || ''}
                 onChange={(e) => setEditingNotes({ ...editingNotes, [flag.id]: e.target.value })}
                 className="form-input"
-                style={{ padding: '0.35rem 0.6rem', fontSize: '0.8rem', flex: 1 }}
+                style={{ padding: '0.42rem 0.65rem', fontSize: '0.8rem', flex: 1 }}
               />
               <button
                 onClick={() => handleSaveNote(flag.id)}
                 disabled={savingId === flag.id}
                 className="btn btn-secondary"
-                style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
+                style={{ padding: '0.42rem 0.8rem', fontSize: '0.76rem' }}
               >
                 {savingId === flag.id ? 'Saving...' : 'Save Note'}
               </button>

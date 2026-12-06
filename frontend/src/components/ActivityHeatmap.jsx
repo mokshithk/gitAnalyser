@@ -17,7 +17,7 @@ export default function ActivityHeatmap({ matrix }) {
   }
 
   function getCellColor(val) {
-    if (val === 0) return '#1e293b';
+    if (val === 0) return 'var(--bg-inset)';
     const ratio = val / maxVal;
     if (ratio < 0.25) return '#14532d'; // low green
     if (ratio < 0.5) return '#15803d'; // mid green
@@ -29,10 +29,10 @@ export default function ActivityHeatmap({ matrix }) {
     <div style={{ overflowX: 'auto', paddingBottom: '0.5rem' }}>
       <div style={{ minWidth: '600px' }}>
         {/* Hours Header */}
-        <div style={{ display: 'grid', gridTemplateColumns: '40px repeat(24, 1fr)', gap: '3px', marginBottom: '4px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '40px repeat(24, 1fr)', gap: '4px', marginBottom: '5px' }}>
           <div></div>
           {HOURS.map(h => (
-            <div key={h} style={{ fontSize: '0.65rem', color: '#64748b', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
+            <div key={h} style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
               {h % 3 === 0 ? `${h}h` : ''}
             </div>
           ))}
@@ -40,8 +40,8 @@ export default function ActivityHeatmap({ matrix }) {
 
         {/* Days & Grid Cells */}
         {DAYS.map((day, dIdx) => (
-          <div key={day} style={{ display: 'grid', gridTemplateColumns: '40px repeat(24, 1fr)', gap: '3px', marginBottom: '3px' }}>
-            <div style={{ fontSize: '0.7rem', color: '#94a3b8', display: 'flex', alignItems: 'center' }}>
+          <div key={day} style={{ display: 'grid', gridTemplateColumns: '40px repeat(24, 1fr)', gap: '4px', marginBottom: '4px' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center' }}>
               {day}
             </div>
             {HOURS.map(h => {
@@ -51,10 +51,9 @@ export default function ActivityHeatmap({ matrix }) {
                   key={h}
                   style={{
                     height: '18px',
-                    borderRadius: '2px',
+                    borderRadius: '3px',
                     background: getCellColor(count),
-                    border: '1px solid #0f172a',
-                    cursor: 'pointer'
+                    border: '1px solid var(--border-color)',
                   }}
                   title={`${day} at ${h}:00 — ${count} ${count === 1 ? 'commit' : 'commits'}`}
                 />
@@ -64,9 +63,9 @@ export default function ActivityHeatmap({ matrix }) {
         ))}
 
         {/* Legend */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.75rem', fontSize: '0.7rem', color: '#94a3b8' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', justifyContent: 'flex-end', marginTop: '0.75rem', fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
           <span>Less</span>
-          <span style={{ width: '12px', height: '12px', background: '#1e293b', borderRadius: '2px' }}></span>
+          <span style={{ width: '12px', height: '12px', background: 'var(--bg-inset)', border: '1px solid var(--border-color)', borderRadius: '2px' }}></span>
           <span style={{ width: '12px', height: '12px', background: '#14532d', borderRadius: '2px' }}></span>
           <span style={{ width: '12px', height: '12px', background: '#15803d', borderRadius: '2px' }}></span>
           <span style={{ width: '12px', height: '12px', background: '#16a34a', borderRadius: '2px' }}></span>
